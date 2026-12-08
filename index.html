@@ -1,0 +1,2796 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BADYUNLOCK | Gestión Profesional de Servicio Técnico Celular</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Librerías QR (Generación y Escaneo por Cámara) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #020617;
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        /* Scrollbar estilizada */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #06b6d4; }
+
+        /* Estilos de impresión exclusivos para el Ticket Térmico QR */
+        @media print {
+            body * { visibility: hidden !important; }
+            #ticket-printable-area, #ticket-printable-area * { visibility: visible !important; }
+            #ticket-printable-area {
+                position: fixed !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 80mm !important;
+                background: #ffffff !important;
+                color: #000000 !important;
+                padding: 12px !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-cyan-500 selection:text-slate-950">
+
+    <!-- ==================== BARRA DE NAVEGACIÓN SUPERIOR ==================== -->
+    <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Logo / Marca del Taller -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchMainMode('client')">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                    <i class="fa-solid fa-microchip text-slate-950 text-lg"></i>
+                </div>
+                <div>
+                    <h1 id="header-shop-name" class="text-base sm:text-lg font-black tracking-tight text-white leading-none">BADYUNLOCK</h1>
+                    <p id="header-shop-sub" class="text-[11px] text-cyan-400 font-semibold tracking-wide mt-0.5">Microsoldadura &amp; Servicio Técnico</p>
+                </div>
+            </div>
+
+            <!-- Selector de Modo (Portal Público vs Acceso Taller) -->
+            <div class="flex items-center gap-2">
+                <button id="btn-mode-client" onclick="switchMainMode('client')" class="px-3 sm:px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/40 flex items-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-qrcode"></i>
+                    <span>Portal Cliente</span>
+                </button>
+
+                <button id="btn-mode-workshop" onclick="switchMainMode('workshop')" class="px-3 sm:px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-shield-halved text-amber-400"></i>
+                    <span id="workshop-btn-label">Acceso Taller</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+        <!-- ===================================================================== -->
+        <!-- 1. PORTAL PÚBLICO PARA EL CLIENTE (BÚSQUEDA POR FOLIO / QR / TELÉFONO) -->
+        <!-- ===================================================================== -->
+        <section id="client-portal-view" class="max-w-2xl mx-auto space-y-6">
+            <div class="text-center space-y-2 pt-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                    <i class="fa-solid fa-satellite-dish"></i> RASTREO EN TIEMPO REAL
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Consulta el Estado de tu Equipo</h2>
+                <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">Escanea el código QR de tu ticket o ingresa tu folio de orden (ej. <span class="font-mono text-cyan-400">ORD-2026-001</span>), código de lote o teléfono.</p>
+            </div>
+
+            <!-- Buscador y Escáner QR -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl space-y-4">
+                <form onsubmit="handleClientSearchSubmit(event)" class="flex flex-col sm:flex-row gap-2.5">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
+                        <input type="text" id="client-search-input" placeholder="Folio (ORD-2026-001), Lote o Teléfono..." class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-3 text-sm text-white font-mono placeholder:font-sans focus:outline-none focus:border-cyan-500">
+                    </div>
+                    <button type="submit" class="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-cyan-500/20 transition-all">
+                        Consultar
+                    </button>
+                    <button type="button" onclick="toggleQrScanner()" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-400 border border-slate-700 font-bold text-sm flex items-center justify-center gap-2 transition-all">
+                        <i class="fa-solid fa-camera"></i>
+                        <span>Escanear QR</span>
+                    </button>
+                </form>
+
+                <!-- Contenedor Cámara QR -->
+                <div id="qr-scanner-wrapper" class="hidden bg-slate-950 border border-cyan-500/30 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-cyan-400"><i class="fa-solid fa-qrcode mr-1"></i> Apunta la cámara al QR de tu ticket</span>
+                        <button type="button" onclick="stopQrScanner()" class="text-xs text-rose-400 hover:text-rose-300 font-bold">Cerrar cámara</button>
+                    </div>
+                    <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-black"></div>
+                </div>
+
+                <!-- Accesos Demo Rápidos -->
+                <div class="flex flex-wrap items-center justify-center gap-2 pt-1 text-[11px] text-slate-400">
+                    <span>Pruebas rápidas:</span>
+                    <button type="button" onclick="lookupClientOrder('ORD-2026-001')" class="px-2.5 py-1 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 font-mono text-cyan-400">ORD-2026-001</button>
+                    <button type="button" onclick="lookupClientOrder('ORD-2026-002')" class="px-2.5 py-1 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 font-mono text-cyan-400">ORD-2026-002</button>
+                    <button type="button" onclick="lookupClientOrder('LOTE-2026-01')" class="px-2.5 py-1 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 font-mono text-amber-400">LOTE-2026-01</button>
+                </div>
+            </div>
+
+            <!-- Resultado de Consulta del Cliente -->
+            <div id="client-result-container"></div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- 2. INICIO DE SESIÓN SEGURO PARA ADMINISTRADOR Y TRABAJADORES          -->
+        <!-- ===================================================================== -->
+        <section id="workshop-login-view" class="hidden max-w-md mx-auto pt-4">
+            <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6">
+                <div class="text-center space-y-2">
+                    <div class="w-14 h-14 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center mx-auto text-cyan-400 text-2xl">
+                        <i class="fa-solid fa-user-lock"></i>
+                    </div>
+                    <h2 class="text-xl font-black text-white">Acceso al Panel del Taller</h2>
+                    <p class="text-xs text-slate-400">Autenticación cifrada SHA-256 para personal autorizado</p>
+                </div>
+
+                <form onsubmit="handleWorkshopLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Usuario o Correo</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                            <input type="text" id="login-username" required autocomplete="username" placeholder="admin" class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Contraseña</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-key absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                            <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••" class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-10 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500">
+                            <button type="button" onclick="toggleLoginPasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 text-xs">
+                                <i id="login-eye-icon" class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="login-error-box" class="hidden bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs px-3.5 py-2.5 rounded-xl"></div>
+
+                    <button type="submit" id="btn-login-submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-cyan-500/20 transition-all">
+                        Iniciar Sesión Segura
+                    </button>
+                </form>
+
+                <!-- Credenciales iniciales de demostración con acceso en 1 clic -->
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                    <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Acceso Rápido Demo (1 Clic):</p>
+                    <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+                        <button type="button" onclick="quickFillLogin('admin', 'admin123')" class="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-left">
+                            <span class="block font-bold text-cyan-400">Admin</span>
+                            <span class="font-mono text-[10px] text-slate-500">admin123</span>
+                        </button>
+                        <button type="button" onclick="quickFillLogin('tecnico1', 'tec123')" class="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-left">
+                            <span class="block font-bold text-purple-400">Técnico</span>
+                            <span class="font-mono text-[10px] text-slate-500">tec123</span>
+                        </button>
+                        <button type="button" onclick="quickFillLogin('mostrador', 'rec123')" class="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-left">
+                            <span class="block font-bold text-emerald-400">Mostrador</span>
+                            <span class="font-mono text-[10px] text-slate-500">rec123</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- 3. PANEL ADMINISTRATIVO DEL TALLER (AUTENTICADO)                      -->
+        <!-- ===================================================================== -->
+        <section id="workshop-panel-view" class="hidden space-y-6">
+
+            <!-- Barra de Sesión Activa y Pestañas -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <!-- Pestañas del Taller -->
+                <nav class="flex flex-wrap items-center gap-1.5" id="workshop-tabs">
+                    <button onclick="switchWorkshopTab('dashboard')" data-tab="dashboard" class="ws-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950 flex items-center gap-1.5">
+                        <i class="fa-solid fa-chart-pie"></i> Resumen
+                    </button>
+                    <button onclick="switchWorkshopTab('orders')" data-tab="orders" class="ws-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 hover:text-white border border-slate-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-list-check"></i> Órdenes
+                    </button>
+                    <button onclick="switchWorkshopTab('new-order')" data-tab="new-order" class="ws-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 hover:text-white border border-slate-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus-circle text-cyan-400"></i> Nueva Orden
+                    </button>
+                    <button onclick="switchWorkshopTab('calculator')" data-tab="calculator" class="ws-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 hover:text-white border border-slate-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-calculator text-emerald-400"></i> Cotizador
+                    </button>
+                    <button onclick="switchWorkshopTab('inventory')" data-tab="inventory" class="ws-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 hover:text-white border border-slate-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-boxes-stacked text-amber-400"></i> Inventario
+                    </button>
+                    <button onclick="switchWorkshopTab('team')" data-tab="team" data-role-only="Administrador" class="ws-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 hover:text-white border border-slate-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-users-gear text-purple-400"></i> Equipo y Roles
+                    </button>
+                    <button onclick="switchWorkshopTab('settings')" data-tab="settings" data-role-only="Administrador" class="ws-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 hover:text-white border border-slate-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-sliders text-amber-400"></i> Ajustes
+                    </button>
+                </nav>
+
+                <!-- Usuario Activo y Cerrar Sesión -->
+                <div class="flex items-center justify-between lg:justify-end gap-3 border-t lg:border-t-0 border-slate-800 pt-2.5 lg:pt-0">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-cyan-400 text-xs font-bold">
+                            <i class="fa-solid fa-user-check"></i>
+                        </div>
+                        <div class="leading-tight">
+                            <span id="active-user-name" class="block text-xs font-bold text-white">Administrador</span>
+                            <span id="active-user-role" class="block text-[10px] font-semibold text-cyan-400">Administrador</span>
+                        </div>
+                    </div>
+                    <button onclick="logoutWorkshop()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 text-xs font-bold flex items-center gap-1">
+                        <i class="fa-solid fa-right-from-bracket"></i> Salir
+                    </button>
+                </div>
+            </div>
+
+            <!-- -------------------- PESTAÑA: RESUMEN / KPIs -------------------- -->
+            <div id="tab-dashboard" class="ws-tab-content space-y-6">
+                <div class="grid grid-cols-2 lg:grid-cols-3 gap-4" id="kpi-cards-grid">
+                    <!-- Renderizado dinámico por JS -->
+                </div>
+
+                <!-- Distribución por Estado y Accesos Directos -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div class="lg:col-span-2 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-extrabold text-white"><i class="fa-solid fa-bars-progress text-cyan-400 mr-1.5"></i> Carga Actual del Taller</h3>
+                            <button onclick="switchWorkshopTab('orders')" class="text-xs text-cyan-400 hover:underline font-semibold">Ver todas →</button>
+                        </div>
+                        <div id="status-breakdown-bars" class="space-y-3"></div>
+                    </div>
+
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                        <div class="space-y-2">
+                            <h3 class="text-sm font-extrabold text-white"><i class="fa-solid fa-bolt text-amber-400 mr-1.5"></i> Acciones Rápidas</h3>
+                            <p class="text-xs text-slate-400">Registra ingresos individuales o lotes de clientes mayoristas en segundos.</p>
+                        </div>
+                        <div class="space-y-2.5">
+                            <button onclick="openNewOrderWithMode('single')" class="w-full py-2.5 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-mobile-screen-button"></i> Recibir Equipo Individual
+                            </button>
+                            <button onclick="openNewOrderWithMode('wholesale')" class="w-full py-2.5 px-4 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-300 font-extrabold text-xs flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-boxes-stacked"></i> Recibir Lote Mayoreo
+                            </button>
+                            <button onclick="exportBackupJSON()" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-download text-emerald-400"></i> Respaldar Datos (JSON)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- -------------------- PESTAÑA: ÓRDENES DE SERVICIO -------------------- -->
+            <div id="tab-orders" class="ws-tab-content hidden space-y-4">
+                <!-- Buscador y Botón Lote Mayoreo -->
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                        <input type="text" id="search-orders-input" oninput="renderOrdersList()" placeholder="Buscar por folio, lote, cliente, teléfono, modelo, técnico o estado de pago..." class="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500">
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="openNewOrderWithMode('single')" class="px-3.5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 whitespace-nowrap">
+                            <i class="fa-solid fa-plus"></i> Individual
+                        </button>
+                        <button onclick="openNewOrderWithMode('wholesale')" class="px-3.5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs flex items-center gap-1.5 whitespace-nowrap">
+                            <i class="fa-solid fa-boxes-stacked"></i> Lote Mayoreo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filtros por Estado Técnico -->
+                <div class="flex flex-wrap items-center gap-1.5" id="status-filter-pills">
+                    <button onclick="setOrderStatusFilter('ALL')" data-status="ALL" class="status-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950">Todos</button>
+                    <button onclick="setOrderStatusFilter('Recibido')" data-status="Recibido" class="status-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-white border border-slate-800">Recibido</button>
+                    <button onclick="setOrderStatusFilter('En Diagnóstico')" data-status="En Diagnóstico" class="status-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-white border border-slate-800">En Diagnóstico</button>
+                    <button onclick="setOrderStatusFilter('Esperando Refacción')" data-status="Esperando Refacción" class="status-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-white border border-slate-800">Esperando Refacción</button>
+                    <button onclick="setOrderStatusFilter('En Reparación')" data-status="En Reparación" class="status-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-white border border-slate-800">En Reparación</button>
+                    <button onclick="setOrderStatusFilter('Listo para Entrega')" data-status="Listo para Entrega" class="status-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-white border border-slate-800">Listo para Entrega</button>
+                    <button onclick="setOrderStatusFilter('Entregado')" data-status="Entregado" class="status-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-white border border-slate-800">Entregado</button>
+                </div>
+
+                <!-- Filtros por Asignación, Mayoreo y Estado de Pago -->
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800/80">
+                    <div class="flex flex-wrap items-center gap-1.5" id="assignment-filter-pills">
+                        <button onclick="setAssignmentFilter('ALL')" data-assign="ALL" class="assign-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-cyan-400 border border-cyan-500/40">Todas las órdenes</button>
+                        <button onclick="setAssignmentFilter('MINE')" data-assign="MINE" class="assign-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-950 text-slate-400 hover:text-white border border-slate-800">Mis órdenes asignadas</button>
+                        <button onclick="setAssignmentFilter('UNASSIGNED')" data-assign="UNASSIGNED" class="assign-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-950 text-amber-400 hover:text-amber-300 border border-slate-800">Sin asignar</button>
+                        <button onclick="setAssignmentFilter('WHOLESALE')" data-assign="WHOLESALE" class="assign-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-950 text-purple-400 hover:text-purple-300 border border-slate-800"><i class="fa-solid fa-boxes-stacked mr-1"></i> Mayoreo</button>
+                        <button onclick="setAssignmentFilter('PENDING_PAY')" data-assign="PENDING_PAY" class="assign-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-950 text-rose-400 hover:text-rose-300 border border-slate-800"><i class="fa-solid fa-clock mr-1"></i> Pago Pendiente</button>
+                        <button onclick="setAssignmentFilter('PAID')" data-assign="PAID" class="assign-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-950 text-emerald-400 hover:text-emerald-300 border border-slate-800"><i class="fa-solid fa-circle-check mr-1"></i> Pagado</button>
+                    </div>
+                    <span id="orders-count-label" class="text-[11px] text-slate-500 font-mono">0 resultados</span>
+                </div>
+
+                <!-- Grid de Órdenes -->
+                <div id="orders-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+
+            <!-- -------------------- PESTAÑA: NUEVA ORDEN (INDIVIDUAL / MAYOREO) -------------------- -->
+            <div id="tab-new-order" class="ws-tab-content hidden max-w-4xl mx-auto space-y-5">
+                <!-- Selector de Modalidad -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2 grid grid-cols-2 gap-2">
+                    <button type="button" id="btn-reception-single" onclick="switchReceptionMode('single')" class="py-2.5 px-4 rounded-xl text-xs font-extrabold bg-cyan-500 text-slate-950 flex items-center justify-center gap-2 transition-all">
+                        <i class="fa-solid fa-mobile-screen-button"></i> Equipo Individual
+                    </button>
+                    <button type="button" id="btn-reception-wholesale" onclick="switchReceptionMode('wholesale')" class="py-2.5 px-4 rounded-xl text-xs font-extrabold bg-slate-950 text-slate-400 hover:text-white flex items-center justify-center gap-2 transition-all">
+                        <i class="fa-solid fa-boxes-stacked text-purple-400"></i> Lote Mayoreo (Varios Equipos)
+                    </button>
+                </div>
+
+                <!-- FORMULARIO A: EQUIPO INDIVIDUAL -->
+                <form id="single-order-form" onsubmit="handleCreateOrder(event)" class="space-y-5">
+                    <!-- 1. Datos del Cliente y Asignación -->
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+                        <h3 class="text-sm font-extrabold text-cyan-400 uppercase tracking-wider"><i class="fa-solid fa-user mr-1.5"></i> 1. Datos del Cliente y Técnico</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1.5">Nombre del Cliente *</label>
+                                <input type="text" id="ord-client-name" required placeholder="Ej. Carlos Mendoza" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1.5">WhatsApp / Teléfono *</label>
+                                <input type="tel" id="ord-client-phone" required placeholder="Ej. 7221234567" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-cyan-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1.5">Técnico Asignado</label>
+                                <select id="ord-assigned-to" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500"></select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Datos del Dispositivo y Falla -->
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+                        <h3 class="text-sm font-extrabold text-cyan-400 uppercase tracking-wider"><i class="fa-solid fa-mobile-screen mr-1.5"></i> 2. Equipo y Diagnóstico Inicial</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1.5">Marca y Modelo *</label>
+                                <input type="text" id="ord-device-model" required placeholder="Ej. iPhone 14 Pro Max" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1.5">IMEI / Número de Serie</label>
+                                <input type="text" id="ord-device-imei" placeholder="Opcional" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-cyan-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1.5">Tipo de Servicio</label>
+                                <select id="ord-service-type" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500">
+                                    <option value="Cambio de Pantalla / OLED">Cambio de Pantalla / OLED</option>
+                                    <option value="Microsoldadura en Placa">Microsoldadura en Placa</option>
+                                    <option value="Cambio de Batería">Cambio de Batería</option>
+                                    <option value="Centro de Carga / Pin">Centro de Carga / Pin</option>
+                                    <option value="Software / Desbloqueo / FRP">Software / Desbloqueo / FRP</option>
+                                    <option value="Equipo Mojado / Baño Químico">Equipo Mojado / Baño Químico</option>
+                                    <option value="Mantenimiento General">Mantenimiento General</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1.5">Falla Reportada por Cliente *</label>
+                                <textarea id="ord-initial-diagnosis" required rows="2" placeholder="Describe los síntomas con los que llega el equipo..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1.5">Nota Pública Inicial (Visible en QR)</label>
+                                <textarea id="ord-public-note" rows="2" placeholder="Equipo recibido en taller. En cola de revisión técnica." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Checklist Físico y Patrón de 9 Puntos -->
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+                        <h3 class="text-sm font-extrabold text-cyan-400 uppercase tracking-wider"><i class="fa-solid fa-shield-halved mr-1.5"></i> 3. Checklist Físico y Código de Acceso</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                            <div class="space-y-3">
+                                <div class="grid grid-cols-2 gap-2.5 text-xs">
+                                    <label class="flex items-center gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800 cursor-pointer">
+                                        <input type="checkbox" id="chk-turns-on" checked class="accent-cyan-500 w-4 h-4">
+                                        <span>Enciende al recibir</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800 cursor-pointer">
+                                        <input type="checkbox" id="chk-sim-tray" checked class="accent-cyan-500 w-4 h-4">
+                                        <span>Trae bandeja SIM</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800 cursor-pointer">
+                                        <input type="checkbox" id="chk-water-damage" class="accent-rose-500 w-4 h-4">
+                                        <span>Indicios de humedad</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800 cursor-pointer">
+                                        <input type="checkbox" id="chk-no-passcode" onchange="togglePasscodeSection()" class="accent-amber-500 w-4 h-4">
+                                        <span>Sin contraseña</span>
+                                    </label>
+                                </div>
+
+                                <div id="passcode-input-wrapper" class="space-y-2">
+                                    <label class="block text-xs font-medium text-slate-300">PIN / Contraseña Alfanumérica</label>
+                                    <input type="text" id="ord-pin-code" placeholder="Ej. 2580 o Clave123" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white font-mono focus:outline-none focus:border-cyan-500">
+                                </div>
+                            </div>
+
+                            <!-- Patrón Interactivo de 9 Puntos -->
+                            <div id="pattern-lock-wrapper" class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 flex flex-col items-center space-y-2">
+                                <div class="w-full flex items-center justify-between text-xs">
+                                    <span class="font-bold text-slate-300">Patrón de Desbloqueo</span>
+                                    <button type="button" onclick="clearPattern()" class="text-cyan-400 hover:underline text-[11px] font-semibold">Limpiar patrón</button>
+                                </div>
+                                <canvas id="pattern-canvas" width="180" height="180" class="rounded-xl bg-slate-900 border border-slate-800 touch-none cursor-crosshair"></canvas>
+                                <span id="pattern-sequence-label" class="font-mono text-[11px] text-slate-500">Secuencia: Ninguna</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Presupuesto y Estado de Pago -->
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+                        <h3 class="text-sm font-extrabold text-emerald-400 uppercase tracking-wider"><i class="fa-solid fa-money-bill-wave mr-1.5"></i> 4. Presupuesto, Garantía y Estado de Pago</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+                            <div data-role-only="Administrador">
+                                <label class="block text-xs font-medium text-slate-400 mb-1.5">Costo Refacción ($)</label>
+                                <input type="number" id="ord-part-cost" value="0" min="0" step="0.01" oninput="calculateOrderFinancials()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-cyan-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1.5">Precio Total Cliente ($) *</label>
+                                <input type="number" id="ord-total-price" required value="0" min="0" step="0.01" oninput="calculateOrderFinancials()" class="w-full bg-slate-950 border border-cyan-500/40 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono font-bold focus:outline-none focus:border-cyan-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1.5">Anticipo / Abono ($)</label>
+                                <input type="number" id="ord-deposit" value="0" min="0" step="0.01" oninput="calculateOrderFinancials()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-cyan-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-emerald-400 mb-1.5">Estado de Pago</label>
+                                <select id="ord-payment-status" onchange="handleNewOrderPaymentStatusChange()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-cyan-500">
+                                    <option value="Pago Pendiente">Pago Pendiente</option>
+                                    <option value="Pagado">Pagado (Liquidado)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center pt-1">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Días de Garantía</label>
+                                <select id="ord-warranty-days" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+                                    <option value="30">30 días (Estándar)</option>
+                                    <option value="90">90 días (Premium)</option>
+                                    <option value="15">15 días (Software / Mojado)</option>
+                                    <option value="0">Sin garantía</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2 bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 flex items-center justify-between text-xs">
+                                <div>
+                                    <span class="text-slate-500 block text-[10px]">Saldo Restante</span>
+                                    <span id="calc-balance-display" class="font-mono font-extrabold text-amber-400 text-sm">$0.00</span>
+                                </div>
+                                <div id="calc-payment-badge-preview">
+                                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">Pago Pendiente</span>
+                                </div>
+                                <div data-role-only="Administrador" class="text-right border-l border-slate-800 pl-3">
+                                    <span class="text-slate-500 block text-[10px]">Ganancia Neta</span>
+                                    <span id="calc-profit-display" class="font-mono font-extrabold text-emerald-400 text-sm">$0.00</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-sm shadow-xl shadow-cyan-500/20 flex items-center justify-center gap-2 transition-all">
+                        <i class="fa-solid fa-qrcode"></i> Registrar Orden y Generar Ticket QR
+                    </button>
+                </form>
+
+                <!-- FORMULARIO B: LOTE DE MAYOREO (MÚLTIPLES EQUIPOS DE UN MISMO CLIENTE) -->
+                <form id="wholesale-order-form" onsubmit="handleCreateWholesaleBatch(event)" class="hidden space-y-5">
+                    <div class="bg-slate-900/90 border border-purple-500/35 rounded-2xl p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-sm font-extrabold text-purple-400 uppercase tracking-wider"><i class="fa-solid fa-boxes-stacked mr-1.5"></i> Cliente Mayorista / Taller Aliado</h3>
+                            <select id="ws-existing-client-select" onchange="autofillWholesaleClient()" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-purple-500">
+                                <option value="">-- Autocompletar cliente previo --</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Nombre / Negocio *</label>
+                                <input type="text" id="ws-client-name" required placeholder="Ej. Celulares Centro" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">WhatsApp *</label>
+                                <input type="tel" id="ws-client-phone" required placeholder="7229876543" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-purple-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Anticipo Global ($)</label>
+                                <input type="number" id="ws-batch-deposit" value="0" min="0" step="0.01" oninput="updateWholesaleSummary()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-purple-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-emerald-400 mb-1">Estado Pago Lote</label>
+                                <select id="ws-batch-payment-status" onchange="handleWholesalePaymentStatusChange()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-purple-500">
+                                    <option value="Pago Pendiente">Pago Pendiente</option>
+                                    <option value="Pagado">Pagado (Liquidado)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lista dinámica de equipos del lote -->
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-sm font-extrabold text-white">Equipos del Lote (<span id="ws-items-count" class="text-purple-400">2</span>)</h3>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="applyFirstPriceToAllWholesale()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-cyan-400">
+                                    Igualar precio del 1°
+                                </button>
+                                <button type="button" onclick="duplicateLastWholesaleRow()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-400">
+                                    <i class="fa-solid fa-copy mr-1"></i> Duplicar último
+                                </button>
+                                <button type="button" onclick="addWholesaleDeviceRow()" class="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-extrabold text-white">
+                                    <i class="fa-solid fa-plus mr-1"></i> Agregar equipo
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="wholesale-rows-container" class="space-y-3"></div>
+
+                        <!-- Resumen Consolidado del Lote -->
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 text-xs">
+                            <div>
+                                <span class="text-slate-500 block">Total del Lote</span>
+                                <span id="ws-total-display" class="font-mono text-base font-black text-white">$0.00</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-500 block">Saldo Pendiente Lote</span>
+                                <span id="ws-balance-display" class="font-mono text-base font-black text-amber-400">$0.00</span>
+                            </div>
+                            <button type="submit" class="px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 text-white font-black text-xs shadow-lg">
+                                <i class="fa-solid fa-check-double mr-1"></i> Registrar Lote Completo
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- -------------------- PESTAÑA: CALCULADORA DE PRESUPUESTOS -------------------- -->
+            <div id="tab-calculator" class="ws-tab-content hidden max-w-xl mx-auto">
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-5">
+                    <div>
+                        <h3 class="text-base font-extrabold text-white"><i class="fa-solid fa-calculator text-emerald-400 mr-1.5"></i> Calculadora Rápida de Mostrador</h3>
+                        <p class="text-xs text-slate-400">Calcula precio sugerido al público según el costo de refacción y margen deseado.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1">Costo Refacción ($)</label>
+                            <input type="number" id="calc-tool-part" value="850" oninput="runQuoteCalculator()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm font-mono text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1">Mano de Obra ($)</label>
+                            <input type="number" id="calc-tool-labor" value="650" oninput="runQuoteCalculator()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm font-mono text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1">Descuento Mayoreo (%)</label>
+                            <input type="number" id="calc-tool-discount" value="0" min="0" max="80" oninput="runQuoteCalculator()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm font-mono text-white">
+                        </div>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 grid grid-cols-2 gap-4 text-center">
+                        <div>
+                            <span class="text-xs text-slate-400 block">Precio Final Cliente</span>
+                            <span id="calc-tool-final" class="font-mono text-2xl font-black text-cyan-400">$1,500.00</span>
+                        </div>
+                        <div>
+                            <span class="text-xs text-slate-400 block">Utilidad Neta Taller</span>
+                            <span id="calc-tool-profit" class="font-mono text-2xl font-black text-emerald-400">$650.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- -------------------- PESTAÑA: INVENTARIO -------------------- -->
+            <div id="tab-inventory" class="ws-tab-content hidden space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+                        <p class="text-xs text-slate-400">Productos registrados</p>
+                        <p id="inv-total-products" class="text-2xl font-black text-white">0</p>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+                        <p class="text-xs text-slate-400">Unidades en existencia</p>
+                        <p id="inv-total-units" class="text-2xl font-black text-cyan-400">0</p>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+                        <p class="text-xs text-slate-400">Productos por agotarse</p>
+                        <p id="inv-low-stock" class="text-2xl font-black text-amber-400">0</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <form onsubmit="handleAddInventoryItem(event)" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3 h-fit">
+                        <h3 class="text-sm font-extrabold text-amber-400"><i class="fa-solid fa-circle-plus mr-1"></i> Agregar producto</h3>
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1">Nombre del producto *</label>
+                            <input id="inv-name" required maxlength="80" placeholder="Ej. Pantalla iPhone 11" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">Código / SKU</label>
+                                <input id="inv-sku" maxlength="30" placeholder="PANT-011" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">Categoría</label>
+                                <select id="inv-category" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                                    <option>Refacciones</option><option>Accesorios</option><option>Herramientas</option><option>Equipos</option><option>Consumibles</option><option>Otros</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">Costo unitario ($)</label>
+                                <input id="inv-cost" type="number" min="0" step="0.01" value="0" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">Precio venta ($)</label>
+                                <input id="inv-price" type="number" min="0" step="0.01" value="0" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">Existencia inicial</label>
+                                <input id="inv-stock" type="number" min="0" step="1" value="0" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">Mínimo de alerta</label>
+                                <input id="inv-min" type="number" min="0" step="1" value="2" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1">Proveedor (opcional)</label>
+                            <input id="inv-supplier" maxlength="80" placeholder="Nombre del proveedor" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">
+                            Guardar producto
+                        </button>
+                    </form>
+
+                    <div class="lg:col-span-2 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-white"><i class="fa-solid fa-boxes-stacked text-cyan-400 mr-1.5"></i> Existencias</h3>
+                                <p class="text-[11px] text-slate-500">Registra entradas y salidas para mantener actualizado el stock.</p>
+                            </div>
+                            <input id="inv-search" oninput="renderInventory()" placeholder="Buscar producto o SKU..." class="w-full sm:max-w-xs bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                        <div id="inventory-list" class="space-y-3"></div>
+                    </div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+                    <h3 class="text-xs font-extrabold text-white mb-2"><i class="fa-solid fa-clock-rotate-left text-purple-400 mr-1"></i> Últimos movimientos</h3>
+                    <div id="inventory-movements" class="space-y-2 text-xs text-slate-400">Sin movimientos registrados.</div>
+                </div>
+            </div>
+
+            <!-- -------------------- PESTAÑA: EQUIPO Y ROLES (SOLO ADMIN) -------------------- -->
+            <div id="tab-team" class="ws-tab-content hidden space-y-5">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <!-- Formulario Nuevo Trabajador -->
+                    <form onsubmit="handleAddWorker(event)" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3.5 h-fit">
+                        <h3 class="text-sm font-extrabold text-purple-400"><i class="fa-solid fa-user-plus mr-1"></i> Registrar Trabajador</h3>
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1">Nombre Completo *</label>
+                            <input type="text" id="wrk-name" required placeholder="Ej. Luis Hernández" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">Usuario Login *</label>
+                                <input type="text" id="wrk-username" required placeholder="luis_tec" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">Contraseña *</label>
+                                <input type="password" id="wrk-password" required placeholder="••••••" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">Rol</label>
+                                <select id="wrk-role" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                                    <option value="Técnico Especialista">Técnico Especialista</option>
+                                    <option value="Recepción / Mostrador">Recepción / Mostrador</option>
+                                    <option value="Administrador">Administrador</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">Comisión (% Ganancia)</label>
+                                <input type="number" id="wrk-commission" value="20" min="0" max="100" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-white">
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs">
+                            Guardar Trabajador
+                        </button>
+                    </form>
+
+                    <!-- Tabla / Tarjetas de Trabajadores y Comisiones -->
+                    <div class="lg:col-span-2 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+                        <h3 class="text-sm font-extrabold text-white"><i class="fa-solid fa-users text-cyan-400 mr-1.5"></i> Personal del Taller y Rendimiento</h3>
+                        <div id="workers-list-container" class="space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- -------------------- PESTAÑA: AJUSTES Y RESPALDOS (SOLO ADMIN) -------------------- -->
+            <div id="tab-settings" class="ws-tab-content hidden max-w-2xl mx-auto space-y-5">
+                <form onsubmit="handleSaveSettings(event)" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+                    <h3 class="text-sm font-extrabold text-amber-400"><i class="fa-solid fa-store mr-1.5"></i> Datos del Taller y Ticket</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1">Nombre Comercial</label>
+                            <input type="text" id="set-shop-name" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1">Subtítulo / Especialidad</label>
+                            <input type="text" id="set-shop-sub" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1">Teléfono WhatsApp Taller</label>
+                            <input type="text" id="set-shop-phone" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1">Dirección Corta</label>
+                            <input type="text" id="set-shop-address" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-300 mb-1">Cláusula de Garantía en Ticket</label>
+                        <textarea id="set-warranty-text" rows="2" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"></textarea>
+                    </div>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">
+                        Guardar Configuración
+                    </button>
+                </form>
+
+                <!-- Respaldo y Restauración JSON -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h4 class="text-xs font-extrabold text-white">Copia de Seguridad de Base de Datos</h4>
+                        <p class="text-[11px] text-slate-400">Exporta o importa tus órdenes y usuarios en formato JSON.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="exportBackupJSON()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">
+                            Exportar JSON
+                        </button>
+                        <label class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-400 font-bold text-xs cursor-pointer">
+                            Importar JSON
+                            <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Reinicio total de datos -->
+                <div class="bg-rose-950/30 border border-rose-500/40 rounded-2xl p-5 space-y-3">
+                    <div>
+                        <h4 class="text-sm font-extrabold text-rose-300"><i class="fa-solid fa-triangle-exclamation mr-1.5"></i> Zona de peligro: Reiniciar sistema</h4>
+                        <p class="text-[11px] text-rose-200/70 mt-1">Elimina todas las órdenes, lotes, historial y registros operativos. Los contadores y estadísticas quedarán en cero. Se restaurarán los usuarios predeterminados y los datos básicos del taller para que puedas volver a ingresar.</p>
+                    </div>
+                    <button type="button" onclick="resetAllData()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs">
+                        <i class="fa-solid fa-trash-can mr-1.5"></i> Borrar todos los datos y reiniciar contadores
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== MODAL GESTIÓN DE ORDEN ==================== -->
+    <div id="order-manage-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <span id="modal-ord-folio" class="font-mono text-xs font-bold text-cyan-400">ORD-2026-001</span>
+                    <h3 id="modal-ord-title" class="text-base font-extrabold text-white">Detalle de Reparación</h3>
+                </div>
+                <button onclick="closeOrderModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleSaveOrderChanges(event)" class="space-y-4">
+                <input type="hidden" id="modal-ord-id">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Estado de Reparación</label>
+                        <select id="modal-ord-status" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                            <option value="Recibido">Recibido</option>
+                            <option value="En Diagnóstico">En Diagnóstico</option>
+                            <option value="Esperando Refacción">Esperando Refacción</option>
+                            <option value="En Reparación">En Reparación</option>
+                            <option value="Listo para Entrega">Listo para Entrega</option>
+                            <option value="Entregado">Entregado</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Técnico Asignado</label>
+                        <select id="modal-ord-assigned" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"></select>
+                    </div>
+                </div>
+
+                <!-- Control de Pago (Pagado / Pago Pendiente) -->
+                <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400"><i class="fa-solid fa-money-check-dollar mr-1"></i> Control de Pago</span>
+                        <div class="flex items-center gap-2">
+                            <select id="modal-ord-payment-status" onchange="handleModalPaymentStatusChange()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-bold text-white focus:outline-none focus:border-cyan-500">
+                                <option value="Pago Pendiente">Pago Pendiente</option>
+                                <option value="Pagado">Pagado</option>
+                            </select>
+                            <button type="button" onclick="markModalOrderAsPaid()" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold">
+                                Liquidar 100%
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Precio Total ($)</label>
+                            <input type="number" id="modal-ord-price" step="0.01" oninput="syncModalPaymentSelect()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Abonado ($)</label>
+                            <input type="number" id="modal-ord-deposit" step="0.01" oninput="syncModalPaymentSelect()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white">
+                        </div>
+                        <div id="modal-cost-wrapper">
+                            <label class="block text-[11px] text-slate-400 mb-1">Costo Refacción ($)</label>
+                            <input type="number" id="modal-ord-cost" step="0.01" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Código / Patrón del equipo -->
+                <div class="bg-slate-950 px-3.5 py-2.5 rounded-xl border border-slate-800 flex items-center justify-between text-xs">
+                    <span class="text-slate-400"><i class="fa-solid fa-lock text-amber-400 mr-1.5"></i> Acceso del equipo:</span>
+                    <span id="modal-ord-passcode" class="font-mono font-bold text-amber-300">Sin contraseña</span>
+                </div>
+
+                <div>
+                    <label class="block text-xs text-slate-300 mb-1">Reporte Técnico Público (Visible para el cliente en QR)</label>
+                    <textarea id="modal-ord-public-note" rows="2" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Notas Internas del Taller (Privadas)</label>
+                    <textarea id="modal-ord-internal-note" rows="2" placeholder="Observaciones internas de placa, refacciones o tornillería..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"></textarea>
+                </div>
+
+                <!-- Bitácora de Auditoría -->
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Bitácora de Auditoría</span>
+                    <div id="modal-audit-log" class="max-h-28 overflow-y-auto space-y-1 text-[11px] text-slate-400 font-mono"></div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-2">
+                    <button type="button" id="btn-delete-order" onclick="deleteCurrentModalOrder()" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-bold">
+                        <i class="fa-solid fa-trash mr-1"></i> Eliminar
+                    </button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeOrderModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Cancelar</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-extrabold">Guardar Cambios</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL TICKET TÉRMICO IMPRIMIBLE CON QR ==================== -->
+    <div id="ticket-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-cyan-400"><i class="fa-solid fa-receipt mr-1"></i> Comprobante QR del Cliente</span>
+                <button onclick="closeTicketModal()" class="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Área Imprimible -->
+            <div id="ticket-printable-area" class="bg-white text-slate-950 rounded-xl p-4 space-y-3 text-xs shadow-inner">
+                <div class="text-center border-b border-dashed border-slate-400 pb-2">
+                    <h4 id="tkt-shop-name" class="font-black text-base tracking-tight uppercase">BADYUNLOCK</h4>
+                    <p id="tkt-shop-sub" class="text-[10px] font-bold text-slate-600">Microsoldadura &amp; Servicio Técnico</p>
+                    <p id="tkt-shop-info" class="text-[10px] text-slate-500 mt-0.5"></p>
+                </div>
+
+                <div class="flex justify-between items-center bg-slate-100 px-2.5 py-1.5 rounded font-mono">
+                    <span id="tkt-folio" class="font-black text-xs">ORD-2026-001</span>
+                    <span id="tkt-date" class="text-[10px]"></span>
+                </div>
+
+                <div class="space-y-1 text-[11px]">
+                    <div><strong>Cliente:</strong> <span id="tkt-client"></span></div>
+                    <div><strong>Equipo:</strong> <span id="tkt-device"></span></div>
+                    <div><strong>Servicio:</strong> <span id="tkt-service"></span></div>
+                    <div><strong>Falla:</strong> <span id="tkt-diagnosis"></span></div>
+                </div>
+
+                <div class="border-t border-dashed border-slate-300 pt-2 space-y-1 text-[11px]">
+                    <div class="flex justify-between"><span>Total Estimado:</span><span id="tkt-total" class="font-bold"></span></div>
+                    <div class="flex justify-between"><span>Anticipo / Pagado:</span><span id="tkt-deposit"></span></div>
+                    <div class="flex justify-between text-xs font-extrabold border-t border-slate-200 pt-1"><span>SALDO PENDIENTE:</span><span id="tkt-balance"></span></div>
+                    <div class="flex justify-between items-center pt-1"><span>ESTADO DE PAGO:</span><span id="tkt-payment-status" class="font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-200"></span></div>
+                </div>
+
+                <!-- Código QR generado dinámicamente -->
+                <div class="flex flex-col items-center pt-2 border-t border-dashed border-slate-300">
+                    <div id="ticket-qr-container" class="p-1.5 bg-white"></div>
+                    <p class="text-[10px] text-center font-semibold text-slate-600 mt-1">Escanea este QR para rastrear tu reparación en vivo</p>
+                </div>
+
+                <p id="tkt-warranty-clause" class="text-[9px] text-slate-500 text-center leading-tight border-t border-slate-200 pt-2"></p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="window.print()" class="py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-print"></i> Imprimir Ticket
+                </button>
+                <button onclick="closeTicketModal()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== NOTIFICACIONES TOAST ==================== -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+    <!-- ==================== LÓGICA JAVASCRIPT ==================== -->
+    <script>
+        // --- ESTADO GLOBAL Y CLAVES DE ALMACENAMIENTO ---
+        const STORAGE_KEYS = {
+            ORDERS: 'badyunlock_orders_v3',
+            INVENTORY: 'badyunlock_inventory_v1',
+            WORKERS: 'badyunlock_workers_v3',
+            SETTINGS: 'badyunlock_settings_v3',
+            SESSION: 'badyunlock_session_v3'
+        };
+
+        let orders = [];
+        let workers = [];
+        let inventory = [];
+        let inventoryMovements = [];
+        let settings = {
+            shopName: 'BADYUNLOCK',
+            shopSubtitle: 'Microsoldadura & Servicio Técnico Celular',
+            shopPhone: '527221234567',
+            shopAddress: 'Av. Juárez #214, Centro, Toluca',
+            warrantyText: 'Garantía válida únicamente presentando este comprobante. No cubre golpes, humedad ni sellos rotos. Equipos abandonados por más de 60 días causan almacenaje.'
+        };
+
+        let currentUser = null;
+        let currentFilter = 'ALL';
+        let assignmentFilter = 'ALL';
+        let currentPattern = [];
+        let html5QrScanner = null;
+        let failedLoginAttempts = 0;
+        let loginLockoutUntil = 0;
+
+        // --- UTILIDADES DE SEGURIDAD (SHA-256) Y FORMATO ---
+        async function hashPasswordSHA256(plainText) {
+            try {
+                const encoder = new TextEncoder();
+                const data = encoder.encode(plainText);
+                const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+                return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+            } catch (e) {
+                // Fallback determinístico si el contexto no es HTTPS
+                let hash = 0;
+                for (let i = 0; i < plainText.length; i++) {
+                    hash = ((hash << 5) - hash) + plainText.charCodeAt(i);
+                    hash |= 0;
+                }
+                return 'fallback_' + Math.abs(hash).toString(16);
+            }
+        }
+
+        function formatCurrency(amount) {
+            const num = Number(amount) || 0;
+            return '$' + num.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                warning: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+                error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+                info: 'bg-slate-900/95 border-cyan-500/50 text-cyan-200'
+            };
+            const toast = document.createElement('div');
+            toast.className = `px-4 py-3 rounded-xl border text-xs font-bold shadow-xl backdrop-blur-md transition-all ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // --- INICIALIZACIÓN DE DATOS POR DEFECTO ---
+        async function loadDataFromStorage() {
+            const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+            if (savedSettings) {
+                try { settings = { ...settings, ...JSON.parse(savedSettings) }; } catch (e) {}
+            }
+
+            const savedWorkers = localStorage.getItem(STORAGE_KEYS.WORKERS);
+            if (savedWorkers) {
+                try { workers = JSON.parse(savedWorkers); } catch (e) {}
+            }
+            if (!Array.isArray(workers) || workers.length === 0) {
+                workers = [
+                    { id: 'usr-admin', name: 'Administrador General', username: 'admin', passwordHash: await hashPasswordSHA256('admin123'), role: 'Administrador', commissionRate: 0, active: true },
+                    { id: 'usr-tec1', name: 'Carlos Microsoldadura', username: 'tecnico1', passwordHash: await hashPasswordSHA256('tec123'), role: 'Técnico Especialista', commissionRate: 25, active: true },
+                    { id: 'usr-rec1', name: 'Sofía Mostrador', username: 'mostrador', passwordHash: await hashPasswordSHA256('rec123'), role: 'Recepción / Mostrador', commissionRate: 5, active: true }
+                ];
+                saveWorkersToStorage();
+            }
+
+            const savedInventory = localStorage.getItem(STORAGE_KEYS.INVENTORY);
+            if (savedInventory) {
+                try {
+                    const parsedInventory = JSON.parse(savedInventory);
+                    inventory = Array.isArray(parsedInventory.items) ? parsedInventory.items : [];
+                    inventoryMovements = Array.isArray(parsedInventory.movements) ? parsedInventory.movements : [];
+                } catch (e) { inventory = []; inventoryMovements = []; }
+            }
+
+            const savedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
+            if (savedOrders) {
+                try { orders = JSON.parse(savedOrders); } catch (e) {}
+            }
+            if (!Array.isArray(orders)) orders = [];
+            if (savedOrders === null) {
+                orders = [
+                    {
+                        id: 'ORD-2026-001',
+                        createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+                        clientName: 'Roberto Domínguez',
+                        clientPhone: '7224567890',
+                        deviceModel: 'iPhone 13 Pro Max',
+                        deviceImei: '356982104829102',
+                        serviceType: 'Microsoldadura en Placa',
+                        assignedTo: 'usr-tec1',
+                        checklist: { turnsOn: false, waterDamage: false, simTray: true, noPasscode: false },
+                        passcode: 'PIN: 1994',
+                        initialDiagnosis: 'No enciende tras caída, consumo inicial en fuente de poder.',
+                        publicNote: 'Corto en línea principal VDD_MAIN reparado mediante microsoldadura. En pruebas de carga y rendimiento.',
+                        internalNote: 'Se reemplazó condensador C4201 en corto.',
+                        partCost: 350,
+                        totalPrice: 2400,
+                        deposit: 1000,
+                        paymentStatus: 'Pago Pendiente',
+                        warrantyDays: 90,
+                        status: 'En Reparación',
+                        auditLog: ['Orden creada por Administración', 'Asignada a Carlos Microsoldadura']
+                    },
+                    {
+                        id: 'ORD-2026-002',
+                        createdAt: new Date(Date.now() - 86400000).toISOString(),
+                        clientName: 'Mariana Velasco',
+                        clientPhone: '7221112233',
+                        deviceModel: 'Samsung Galaxy S23 Ultra',
+                        deviceImei: '358120994120045',
+                        serviceType: 'Cambio de Pantalla / OLED',
+                        assignedTo: 'usr-tec1',
+                        checklist: { turnsOn: true, waterDamage: false, simTray: true, noPasscode: false },
+                        passcode: 'Patrón: 1-4-7-8-9',
+                        initialDiagnosis: 'Display estrellado sin imagen, táctil sin respuesta.',
+                        publicNote: 'Pantalla OLED Original instalada y sellada contra polvo/humedad. Equipo listo para entrega.',
+                        internalNote: 'Calibración de huella ultrasónica verificada.',
+                        partCost: 3100,
+                        totalPrice: 4800,
+                        deposit: 4800,
+                        paymentStatus: 'Pagado',
+                        warrantyDays: 90,
+                        status: 'Listo para Entrega',
+                        auditLog: ['Orden recibida en mostrador', 'Pago liquidado al 100%', 'Marcada como Listo para Entrega']
+                    },
+                    {
+                        id: 'ORD-2026-003',
+                        createdAt: new Date().toISOString(),
+                        batchId: 'LOTE-2026-01',
+                        isWholesale: true,
+                        clientName: 'Accesorios y Móviles Express (Mayoreo)',
+                        clientPhone: '7228889900',
+                        deviceModel: 'Redmi Note 12 Pro (Lote 1/2)',
+                        deviceImei: 'N/A',
+                        serviceType: 'Centro de Carga / Pin',
+                        assignedTo: '',
+                        checklist: { turnsOn: true, waterDamage: false, simTray: true, noPasscode: true },
+                        passcode: 'Sin contraseña',
+                        initialDiagnosis: 'No carga rápido, falso contacto en puerto Tipo-C.',
+                        publicNote: 'Equipo de lote mayorista recibido en banco de trabajo.',
+                        internalNote: '',
+                        partCost: 120,
+                        totalPrice: 550,
+                        deposit: 0,
+                        paymentStatus: 'Pago Pendiente',
+                        warrantyDays: 30,
+                        status: 'Recibido',
+                        auditLog: ['Registrado en lote LOTE-2026-01']
+                    },
+                    {
+                        id: 'ORD-2026-004',
+                        createdAt: new Date().toISOString(),
+                        batchId: 'LOTE-2026-01',
+                        isWholesale: true,
+                        clientName: 'Accesorios y Móviles Express (Mayoreo)',
+                        clientPhone: '7228889900',
+                        deviceModel: 'Moto G84 5G (Lote 2/2)',
+                        deviceImei: 'N/A',
+                        serviceType: 'Software / Desbloqueo / FRP',
+                        assignedTo: '',
+                        checklist: { turnsOn: true, waterDamage: false, simTray: true, noPasscode: true },
+                        passcode: 'Sin contraseña',
+                        initialDiagnosis: 'Se queda en logo tras actualización.',
+                        publicNote: 'En cola de flasheo de firmware oficial.',
+                        internalNote: '',
+                        partCost: 0,
+                        totalPrice: 450,
+                        deposit: 0,
+                        paymentStatus: 'Pago Pendiente',
+                        warrantyDays: 15,
+                        status: 'En Diagnóstico',
+                        auditLog: ['Registrado en lote LOTE-2026-01']
+                    }
+                ];
+                saveOrdersToStorage();
+            }
+
+            // Restaurar sesión si existe
+            const savedSession = sessionStorage.getItem(STORAGE_KEYS.SESSION);
+            if (savedSession) {
+                try {
+                    const parsed = JSON.parse(savedSession);
+                    const foundUser = workers.find(w => w.id === parsed.id && w.active);
+                    if (foundUser) currentUser = foundUser;
+                } catch (e) {}
+            }
+        }
+
+        function saveOrdersToStorage() { localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders)); }
+        function saveWorkersToStorage() { localStorage.setItem(STORAGE_KEYS.WORKERS, JSON.stringify(workers)); }
+        function saveSettingsToStorage() { localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings)); }
+
+        // --- NAVEGACIÓN PRINCIPAL (PORTAL CLIENTE VS TALLER) ---
+        function switchMainMode(mode) {
+            const clientView = document.getElementById('client-portal-view');
+            const loginView = document.getElementById('workshop-login-view');
+            const workshopView = document.getElementById('workshop-panel-view');
+            const btnClient = document.getElementById('btn-mode-client');
+            const btnWorkshop = document.getElementById('btn-mode-workshop');
+
+            if (mode === 'client') {
+                clientView.classList.remove('hidden');
+                loginView.classList.add('hidden');
+                workshopView.classList.add('hidden');
+                btnClient.className = 'px-3 sm:px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/40 flex items-center gap-1.5 transition-all';
+                btnWorkshop.className = 'px-3 sm:px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-1.5 transition-all';
+            } else {
+                stopQrScanner();
+                clientView.classList.add('hidden');
+                btnClient.className = 'px-3 sm:px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-1.5 transition-all';
+                btnWorkshop.className = 'px-3 sm:px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/40 flex items-center gap-1.5 transition-all';
+
+                if (currentUser) {
+                    applyRolePermissions();
+                    loginView.classList.add('hidden');
+                    workshopView.classList.remove('hidden');
+                    applyRolePermissions();
+                    refreshAllViews();
+                } else {
+                    workshopView.classList.add('hidden');
+                    loginView.classList.remove('hidden');
+                }
+            }
+        }
+
+        // --- AUTENTICACIÓN SEGURA ---
+        function quickFillLogin(user, pass) {
+            document.getElementById('login-username').value = user;
+            document.getElementById('login-password').value = pass;
+        }
+
+        function toggleLoginPasswordVisibility() {
+            const input = document.getElementById('login-password');
+            const icon = document.getElementById('login-eye-icon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-solid fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-solid fa-eye';
+            }
+        }
+
+        async function handleWorkshopLogin(e) {
+            e.preventDefault();
+            const errBox = document.getElementById('login-error-box');
+            errBox.classList.add('hidden');
+
+            if (Date.now() < loginLockoutUntil) {
+                const secs = Math.ceil((loginLockoutUntil - Date.now()) / 1000);
+                errBox.textContent = `Demasiados intentos fallidos. Espera ${secs}s para volver a intentar.`;
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            const username = document.getElementById('login-username').value.trim().toLowerCase();
+            const password = document.getElementById('login-password').value;
+            const inputHash = await hashPasswordSHA256(password);
+
+            const matched = workers.find(w => w.username.toLowerCase() === username && w.passwordHash === inputHash);
+
+            if (!matched) {
+                failedLoginAttempts++;
+                if (failedLoginAttempts >= 5) {
+                    loginLockoutUntil = Date.now() + 30000;
+                    failedLoginAttempts = 0;
+                    errBox.textContent = 'Cuenta bloqueada temporalmente por 30 segundos tras 5 intentos fallidos.';
+                } else {
+                    errBox.textContent = `Credenciales incorrectas. Intento ${failedLoginAttempts} de 5.`;
+                }
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            if (!matched.active) {
+                errBox.textContent = 'Este usuario se encuentra desactivado. Contacta al Administrador.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            failedLoginAttempts = 0;
+            currentUser = matched;
+            sessionStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ id: matched.id }));
+            document.getElementById('login-password').value = '';
+            updateSessionHeaderUI();
+            applyRolePermissions();
+            switchMainMode('workshop');
+            showToast(`Bienvenido, ${matched.name}`, 'success');
+        }
+
+        function logoutWorkshop() {
+            currentUser = null;
+            sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+            updateSessionHeaderUI();
+            switchMainMode('client');
+            showToast('Sesión cerrada correctamente', 'info');
+        }
+
+        function updateSessionHeaderUI() {
+            const label = document.getElementById('workshop-btn-label');
+            if (currentUser) {
+                label.textContent = 'Panel Taller';
+                document.getElementById('active-user-name').textContent = currentUser.name;
+                document.getElementById('active-user-role').textContent = currentUser.role;
+            } else {
+                label.textContent = 'Acceso Taller';
+            }
+        }
+
+        function applyRolePermissions() {
+            const isAdmin = currentUser && currentUser.role === 'Administrador';
+            document.querySelectorAll('[data-role-only="Administrador"]').forEach(el => {
+                if (isAdmin) el.classList.remove('hidden');
+                else el.classList.add('hidden');
+            });
+        }
+
+        // --- PESTAÑAS DEL PANEL DEL TALLER ---
+        function switchWorkshopTab(tabName) {
+            const adminOnlyTabs = ['team', 'settings'];
+            if (adminOnlyTabs.includes(tabName) && (!currentUser || currentUser.role !== 'Administrador')) {
+                showToast('No tienes permisos para acceder a esta sección', 'warning');
+                tabName = 'dashboard';
+            }
+            applyRolePermissions();
+            document.querySelectorAll('.ws-tab-content').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tabName}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.ws-tab').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'ws-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950 flex items-center gap-1.5';
+                } else {
+                    btn.className = 'ws-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-300 hover:text-white border border-slate-800 flex items-center gap-1.5';
+                }
+            });
+
+            if (tabName === 'new-order') {
+                populateTechSelectors();
+                initPatternLock();
+                populateWholesaleClientSelect();
+                if (document.getElementById('wholesale-rows-container').children.length === 0) {
+                    addWholesaleDeviceRow();
+                    addWholesaleDeviceRow();
+                }
+            } else if (tabName === 'orders') {
+                renderOrdersList();
+            } else if (tabName === 'dashboard') {
+                renderDashboardKPIs();
+            } else if (tabName === 'team') {
+                renderWorkersList();
+            } else if (tabName === 'settings') {
+                loadSettingsIntoForm();
+            }
+        }
+
+        function openNewOrderWithMode(mode) {
+            switchWorkshopTab('new-order');
+            switchReceptionMode(mode);
+        }
+
+        function switchReceptionMode(mode) {
+            const singleForm = document.getElementById('single-order-form');
+            const wsForm = document.getElementById('wholesale-order-form');
+            const btnSingle = document.getElementById('btn-reception-single');
+            const btnWs = document.getElementById('btn-reception-wholesale');
+
+            if (mode === 'wholesale') {
+                singleForm.classList.add('hidden');
+                wsForm.classList.remove('hidden');
+                btnWs.className = 'py-2.5 px-4 rounded-xl text-xs font-extrabold bg-purple-600 text-white flex items-center justify-center gap-2 transition-all';
+                btnSingle.className = 'py-2.5 px-4 rounded-xl text-xs font-extrabold bg-slate-950 text-slate-400 hover:text-white flex items-center justify-center gap-2 transition-all';
+            } else {
+                wsForm.classList.add('hidden');
+                singleForm.classList.remove('hidden');
+                btnSingle.className = 'py-2.5 px-4 rounded-xl text-xs font-extrabold bg-cyan-500 text-slate-950 flex items-center justify-center gap-2 transition-all';
+                btnWs.className = 'py-2.5 px-4 rounded-xl text-xs font-extrabold bg-slate-950 text-slate-400 hover:text-white flex items-center justify-center gap-2 transition-all';
+            }
+        }
+
+        // --- KPIs Y RESUMEN DEL TALLER ---
+        function renderDashboardKPIs() {
+            const grid = document.getElementById('kpi-cards-grid');
+            if (!grid) return;
+
+            const activeCount = orders.filter(o => o.status !== 'Entregado').length;
+            const readyCount = orders.filter(o => o.status === 'Listo para Entrega').length;
+            const paidOrders = orders.filter(o => getOrderPaymentStatus(o) === 'Pagado').length;
+            const totalRevenue = orders.reduce((acc, o) => acc + (Number(o.totalPrice) || 0), 0);
+            const totalProfit = orders.reduce((acc, o) => acc + ((Number(o.totalPrice) || 0) - (Number(o.partCost) || 0)), 0);
+            const pendingBalance = orders.reduce((acc, o) => {
+                if (getOrderPaymentStatus(o) === 'Pagado') return acc;
+                return acc + Math.max(0, (Number(o.totalPrice) || 0) - (Number(o.deposit) || 0));
+            }, 0);
+
+            const isAdmin = currentUser && currentUser.role === 'Administrador';
+
+            const cards = [
+                { label: 'Equipos en Taller', value: activeCount, icon: 'fa-mobile-screen-button', color: 'text-cyan-400', bg: 'bg-cyan-500/10' },
+                { label: 'Listos para Entrega', value: readyCount, icon: 'fa-circle-check', color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
+                { label: 'Órdenes Pagadas', value: `${paidOrders} / ${orders.length}`, icon: 'fa-money-check-dollar', color: 'text-teal-400', bg: 'bg-teal-500/10' },
+                { label: 'Saldo por Cobrar', value: formatCurrency(pendingBalance), icon: 'fa-clock', color: 'text-amber-400', bg: 'bg-amber-500/10' },
+                ...(isAdmin ? [
+                    { label: 'Facturación Total', value: formatCurrency(totalRevenue), icon: 'fa-sack-dollar', color: 'text-blue-400', bg: 'bg-blue-500/10' },
+                    { label: 'Ganancia Neta', value: formatCurrency(totalProfit), icon: 'fa-chart-line', color: 'text-purple-400', bg: 'bg-purple-500/10' }
+                ] : [])
+            ];
+
+            grid.innerHTML = cards.map(c => `
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl ${c.bg} ${c.color} flex items-center justify-center text-lg shrink-0">
+                        <i class="fa-solid ${c.icon}"></i>
+                    </div>
+                    <div>
+                        <span class="block text-[11px] font-medium text-slate-400">${c.label}</span>
+                        <span class="block text-lg sm:text-xl font-black font-mono text-white">${c.value}</span>
+                    </div>
+                </div>
+            `).join('');
+
+            // Barras por estado
+            const statuses = ['Recibido', 'En Diagnóstico', 'Esperando Refacción', 'En Reparación', 'Listo para Entrega', 'Entregado'];
+            const total = Math.max(1, orders.length);
+            document.getElementById('status-breakdown-bars').innerHTML = statuses.map(st => {
+                const count = orders.filter(o => o.status === st).length;
+                const pct = Math.round((count / total) * 100);
+                return `
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-300 font-medium">${st}</span>
+                            <span class="font-mono text-slate-400">${count} (${pct}%)</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- FILTROS Y LISTADO DE ÓRDENES ---
+        function setOrderStatusFilter(status) {
+            currentFilter = status;
+            document.querySelectorAll('.status-pill').forEach(btn => {
+                if (btn.dataset.status === status) {
+                    btn.className = 'status-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950';
+                } else {
+                    btn.className = 'status-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-white border border-slate-800';
+                }
+            });
+            renderOrdersList();
+        }
+
+        function setAssignmentFilter(mode) {
+            assignmentFilter = mode;
+            document.querySelectorAll('.assign-pill').forEach(btn => {
+                if (btn.dataset.assign === mode) {
+                    btn.className = 'assign-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-cyan-400 border border-cyan-500/40';
+                } else {
+                    btn.className = 'assign-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-950 text-slate-400 hover:text-white border border-slate-800';
+                }
+            });
+            renderOrdersList();
+        }
+
+        function getWorkerNameById(id) {
+            if (!id) return 'Sin asignar';
+            const found = workers.find(w => w.id === id);
+            return found ? found.name : 'Sin asignar';
+        }
+
+        function claimUnassignedOrder(orderId) {
+            if (!currentUser) return;
+            const ord = orders.find(o => o.id === orderId);
+            if (!ord) return;
+            ord.assignedTo = currentUser.id;
+            if (ord.status === 'Recibido') ord.status = 'En Diagnóstico';
+            appendAuditLog(ord, `Orden tomada por ${currentUser.name}`);
+            saveOrdersToStorage();
+            refreshAllViews();
+            showToast(`Has tomado la orden ${ord.id}`, 'success');
+        }
+
+        function renderOrdersList() {
+            const query = (document.getElementById('search-orders-input')?.value || '').toLowerCase().trim();
+            const grid = document.getElementById('orders-grid');
+            if (!grid) return;
+
+            const filtered = orders.filter(ord => {
+                const matchesStatus = currentFilter === 'ALL' || ord.status === currentFilter;
+                const payStatus = getOrderPaymentStatus(ord);
+
+                let matchesAssignment = true;
+                if (assignmentFilter === 'MINE' && currentUser) {
+                    matchesAssignment = ord.assignedTo === currentUser.id;
+                } else if (assignmentFilter === 'UNASSIGNED') {
+                    matchesAssignment = !ord.assignedTo;
+                } else if (assignmentFilter === 'WHOLESALE') {
+                    matchesAssignment = Boolean(ord.isWholesale || ord.batchId);
+                } else if (assignmentFilter === 'PENDING_PAY') {
+                    matchesAssignment = payStatus === 'Pago Pendiente';
+                } else if (assignmentFilter === 'PAID') {
+                    matchesAssignment = payStatus === 'Pagado';
+                }
+
+                const techName = getWorkerNameById(ord.assignedTo).toLowerCase();
+                const batchStr = (ord.batchId || '').toLowerCase();
+                const matchesQuery = !query ||
+                    ord.id.toLowerCase().includes(query) ||
+                    batchStr.includes(query) ||
+                    ord.clientName.toLowerCase().includes(query) ||
+                    ord.clientPhone.includes(query) ||
+                    ord.deviceModel.toLowerCase().includes(query) ||
+                    techName.includes(query) ||
+                    payStatus.toLowerCase().includes(query);
+
+                return matchesStatus && matchesAssignment && matchesQuery;
+            }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+            document.getElementById('orders-count-label').textContent = `${filtered.length} ${filtered.length === 1 ? 'orden' : 'órdenes'}`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-slate-900/50 border border-slate-800 rounded-2xl p-10 text-center">
+                        <i class="fa-solid fa-folder-open text-3xl text-slate-600 mb-2"></i>
+                        <p class="text-sm text-slate-400">No se encontraron órdenes con los filtros seleccionados.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(ord => {
+                const balance = Math.max(0, ord.totalPrice - ord.deposit);
+                const payStatus = getOrderPaymentStatus(ord);
+                const isPaid = payStatus === 'Pagado';
+                const techName = getWorkerNameById(ord.assignedTo);
+                const isUnassigned = !ord.assignedTo;
+                const isWholesale = Boolean(ord.isWholesale || ord.batchId);
+
+                return `
+                    <div class="bg-slate-900/90 border ${isUnassigned ? 'border-amber-500/40' : isWholesale ? 'border-purple-500/35' : 'border-slate-800'} hover:border-cyan-500/40 rounded-2xl p-4 flex flex-col justify-between transition-all shadow-lg">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-2.5">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="font-mono text-xs font-bold text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2.5 py-1 rounded-lg">${ord.id}</span>
+                                    ${isWholesale ? `<span onclick="document.getElementById('search-orders-input').value='${escapeHTML(ord.batchId || 'Mayoreo')}'; renderOrdersList();" title="Filtrar todo el lote" class="cursor-pointer font-mono text-[10px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-md"><i class="fa-solid fa-boxes-stacked mr-1"></i>${escapeHTML(ord.batchId || 'MAYOREO')}</span>` : ''}
+                                </div>
+                                ${getStatusBadgeHTML(ord.status)}
+                            </div>
+
+                            <h4 class="text-base font-extrabold text-white leading-snug">${escapeHTML(ord.deviceModel)}</h4>
+                            <p class="text-xs text-cyan-300/90 font-medium mb-2">${escapeHTML(ord.serviceType)}</p>
+
+                            <div class="flex items-center justify-between bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800 mb-2.5 text-[11px]">
+                                <span class="text-slate-400">
+                                    <i class="fa-solid fa-user-gear ${isUnassigned ? 'text-amber-400' : 'text-purple-400'} mr-1"></i>
+                                    <strong class="${isUnassigned ? 'text-amber-400' : 'text-slate-200'}">${escapeHTML(techName)}</strong>
+                                </span>
+                                ${isUnassigned ? `
+                                    <button onclick="claimUnassignedOrder('${ord.id}')" class="px-2 py-0.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-[10px] transition-colors">
+                                        Tomar orden
+                                    </button>
+                                ` : ''}
+                            </div>
+
+                            <div class="text-xs text-slate-400 space-y-1 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80 mb-3">
+                                <div class="flex justify-between">
+                                    <span><i class="fa-solid fa-user text-slate-500 mr-1"></i> ${escapeHTML(ord.clientName)}</span>
+                                    <span class="font-mono">${escapeHTML(ord.clientPhone)}</span>
+                                </div>
+                                <p class="text-[11px] text-slate-300 line-clamp-2 pt-1 border-t border-slate-800/70">${escapeHTML(ord.initialDiagnosis)}</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between gap-2 text-xs pb-2 mb-2 border-b border-slate-800/70">
+                                ${getPaymentBadgeHTML(payStatus, balance)}
+                                ${!isPaid ? `
+                                    <button onclick="quickTogglePaymentStatus('${ord.id}')" class="px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold transition-colors">
+                                        <i class="fa-solid fa-check mr-0.5"></i> Marcar Pagado
+                                    </button>
+                                ` : `
+                                    <button onclick="quickTogglePaymentStatus('${ord.id}')" class="text-[10px] text-slate-500 hover:text-amber-400 underline">
+                                        Cambiar a pendiente
+                                    </button>
+                                `}
+                            </div>
+                            <div class="flex items-center justify-between text-xs pb-3 mb-3 border-b border-slate-800">
+                                <span class="text-slate-400">Total: <strong class="text-white font-mono">${formatCurrency(ord.totalPrice)}</strong></span>
+                                <span class="text-slate-400">Resta: <strong class="${!isPaid && balance > 0 ? 'text-amber-400' : 'text-emerald-400'} font-mono">${formatCurrency(isPaid ? 0 : balance)}</strong></span>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-2">
+                                <button onclick="openOrderModal('${ord.id}')" class="py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-1">
+                                    <i class="fa-solid fa-pen-to-square text-cyan-400"></i> Gestionar
+                                </button>
+                                <button onclick="sendWhatsAppNotification('${ord.id}')" class="py-2 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 text-xs font-semibold flex items-center justify-center gap-1">
+                                    <i class="fa-brands fa-whatsapp"></i> Avisar
+                                </button>
+                                <button onclick="openTicketModal('${ord.id}')" class="py-2 px-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-400 text-xs font-semibold flex items-center justify-center gap-1">
+                                    <i class="fa-solid fa-qrcode"></i> Ticket
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- PATRÓN INTERACTIVO DE 9 PUNTOS ---
+        function initPatternLock() {
+            const canvas = document.getElementById('pattern-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let isDrawing = false;
+
+            const nodes = [];
+            const spacing = 54;
+            const offset = 36;
+            let idx = 1;
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 3; c++) {
+                    nodes.push({ id: idx++, x: offset + c * spacing, y: offset + r * spacing });
+                }
+            }
+
+            function drawPattern(pointerPos = null) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                if (currentPattern.length > 0) {
+                    ctx.beginPath();
+                    ctx.strokeStyle = '#06b6d4';
+                    ctx.lineWidth = 3;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    currentPattern.forEach((nodeId, i) => {
+                        const node = nodes.find(n => n.id === nodeId);
+                        if (i === 0) ctx.moveTo(node.x, node.y);
+                        else ctx.lineTo(node.x, node.y);
+                    });
+                    if (pointerPos && isDrawing) {
+                        ctx.lineTo(pointerPos.x, pointerPos.y);
+                    }
+                    ctx.stroke();
+                }
+
+                nodes.forEach(node => {
+                    const selected = currentPattern.includes(node.id);
+                    ctx.beginPath();
+                    ctx.arc(node.x, node.y, selected ? 13 : 10, 0, Math.PI * 2);
+                    ctx.fillStyle = selected ? 'rgba(6, 182, 212, 0.25)' : '#0f172a';
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = selected ? '#22d3ee' : '#475569';
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.arc(node.x, node.y, 4, 0, Math.PI * 2);
+                    ctx.fillStyle = selected ? '#22d3ee' : '#94a3b8';
+                    ctx.fill();
+                });
+
+                const lbl = document.getElementById('pattern-sequence-label');
+                if (lbl) {
+                    lbl.textContent = currentPattern.length > 0 ? `Secuencia: ${currentPattern.join('-')}` : 'Secuencia: Ninguna';
+                }
+            }
+
+            function getCoords(evt) {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+                const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+                return { x: clientX - rect.left, y: clientY - rect.top };
+            }
+
+            function checkHit(pos) {
+                nodes.forEach(node => {
+                    const dist = Math.hypot(pos.x - node.x, pos.y - node.y);
+                    if (dist < 18 && !currentPattern.includes(node.id)) {
+                        currentPattern.push(node.id);
+                    }
+                });
+            }
+
+            canvas.onmousedown = (e) => { isDrawing = true; currentPattern = []; const p = getCoords(e); checkHit(p); drawPattern(p); };
+            canvas.onmousemove = (e) => { if (!isDrawing) return; const p = getCoords(e); checkHit(p); drawPattern(p); };
+            window.addEventListener('mouseup', () => { if (isDrawing) { isDrawing = false; drawPattern(); } });
+
+            canvas.ontouchstart = (e) => { e.preventDefault(); isDrawing = true; currentPattern = []; const p = getCoords(e); checkHit(p); drawPattern(p); };
+            canvas.ontouchmove = (e) => { e.preventDefault(); if (!isDrawing) return; const p = getCoords(e); checkHit(p); drawPattern(p); };
+            canvas.ontouchend = () => { isDrawing = false; drawPattern(); };
+
+            canvas._redraw = drawPattern;
+            drawPattern();
+        }
+
+        function clearPattern() {
+            currentPattern = [];
+            const canvas = document.getElementById('pattern-canvas');
+            if (canvas && canvas._redraw) canvas._redraw();
+        }
+
+        function togglePasscodeSection() {
+            const noPass = document.getElementById('chk-no-passcode').checked;
+            document.getElementById('passcode-input-wrapper').classList.toggle('opacity-40', noPass);
+            document.getElementById('pattern-lock-wrapper').classList.toggle('opacity-40', noPass);
+        }
+
+        // --- CÁLCULOS FINANCIEROS Y REGISTRO DE ÓRDENES ---
+        function calculateOrderFinancials() {
+            const partCost = parseFloat(document.getElementById('ord-part-cost')?.value) || 0;
+            const totalPrice = parseFloat(document.getElementById('ord-total-price')?.value) || 0;
+            const deposit = parseFloat(document.getElementById('ord-deposit')?.value) || 0;
+
+            const balance = Math.max(0, totalPrice - deposit);
+            const profit = totalPrice - partCost;
+
+            const paySelect = document.getElementById('ord-payment-status');
+            if (paySelect) {
+                paySelect.value = (totalPrice > 0 && balance === 0) ? 'Pagado' : 'Pago Pendiente';
+            }
+
+            const balanceEl = document.getElementById('calc-balance-display');
+            const profitEl = document.getElementById('calc-profit-display');
+            const badgePreview = document.getElementById('calc-payment-badge-preview');
+            if (balanceEl) balanceEl.textContent = formatCurrency(balance);
+            if (profitEl) profitEl.textContent = formatCurrency(profit);
+            if (badgePreview) {
+                badgePreview.innerHTML = getPaymentBadgeHTML(paySelect ? paySelect.value : 'Pago Pendiente', balance);
+            }
+        }
+
+        function handleNewOrderPaymentStatusChange() {
+            const payStatus = document.getElementById('ord-payment-status')?.value;
+            const totalPrice = parseFloat(document.getElementById('ord-total-price')?.value) || 0;
+            const depositInput = document.getElementById('ord-deposit');
+            if (payStatus === 'Pagado' && depositInput) {
+                depositInput.value = totalPrice;
+            } else if (payStatus === 'Pago Pendiente' && depositInput && parseFloat(depositInput.value) >= totalPrice) {
+                depositInput.value = 0;
+            }
+            calculateOrderFinancials();
+        }
+
+        function generateNextFolio() {
+            const year = new Date().getFullYear();
+            let maxNum = 0;
+            orders.forEach(o => {
+                const match = o.id.match(/(\d+)$/);
+                if (match) {
+                    const n = parseInt(match[1], 10);
+                    if (n > maxNum) maxNum = n;
+                }
+            });
+            return `ORD-${year}-${String(maxNum + 1).padStart(3, '0')}`;
+        }
+
+        function generateNextBatchId() {
+            const year = new Date().getFullYear();
+            let maxBatch = 0;
+            orders.forEach(o => {
+                if (o.batchId) {
+                    const m = o.batchId.match(/(\d+)$/);
+                    if (m) {
+                        const n = parseInt(m[1], 10);
+                        if (n > maxBatch) maxBatch = n;
+                    }
+                }
+            });
+            return `LOTE-${year}-${String(maxBatch + 1).padStart(2, '0')}`;
+        }
+
+        function populateTechSelectors() {
+            const activeTechs = workers.filter(w => w.active);
+            const optionsHTML = `<option value="">-- Sin asignar (Cola general) --</option>` +
+                activeTechs.map(w => `<option value="${w.id}">${escapeHTML(w.name)} (${escapeHTML(w.role)})</option>`).join('');
+
+            const selNew = document.getElementById('ord-assigned-to');
+            if (selNew) selNew.innerHTML = optionsHTML;
+            const selModal = document.getElementById('modal-ord-assigned');
+            if (selModal) selModal.innerHTML = optionsHTML;
+        }
+
+        function appendAuditLog(ord, text) {
+            if (!Array.isArray(ord.auditLog)) ord.auditLog = [];
+            const stamp = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+            const actor = currentUser ? currentUser.name : 'Sistema';
+            ord.auditLog.unshift(`[${stamp}] ${actor}: ${text}`);
+        }
+
+        function handleCreateOrder(e) {
+            e.preventDefault();
+            const noPass = document.getElementById('chk-no-passcode').checked;
+            const pinVal = document.getElementById('ord-pin-code').value.trim();
+            let passcodeStr = 'Sin contraseña';
+            if (!noPass) {
+                const parts = [];
+                if (pinVal) parts.push(`PIN: ${pinVal}`);
+                if (currentPattern.length > 0) parts.push(`Patrón: ${currentPattern.join('-')}`);
+                passcodeStr = parts.length > 0 ? parts.join(' | ') : 'Sin contraseña';
+            }
+
+            const assignedTechId = document.getElementById('ord-assigned-to').value;
+            const totalPriceVal = parseFloat(document.getElementById('ord-total-price').value) || 0;
+            const selectedPayStatus = document.getElementById('ord-payment-status')?.value || 'Pago Pendiente';
+            const depositVal = selectedPayStatus === 'Pagado' ? totalPriceVal : (parseFloat(document.getElementById('ord-deposit').value) || 0);
+
+            const newOrder = {
+                id: generateNextFolio(),
+                createdAt: new Date().toISOString(),
+                clientName: document.getElementById('ord-client-name').value.trim(),
+                clientPhone: document.getElementById('ord-client-phone').value.trim(),
+                deviceModel: document.getElementById('ord-device-model').value.trim(),
+                deviceImei: document.getElementById('ord-device-imei').value.trim() || 'N/A',
+                serviceType: document.getElementById('ord-service-type').value,
+                assignedTo: assignedTechId,
+                checklist: {
+                    turnsOn: document.getElementById('chk-turns-on').checked,
+                    waterDamage: document.getElementById('chk-water-damage').checked,
+                    simTray: document.getElementById('chk-sim-tray').checked,
+                    noPasscode: noPass
+                },
+                passcode: passcodeStr,
+                initialDiagnosis: document.getElementById('ord-initial-diagnosis').value.trim(),
+                publicNote: document.getElementById('ord-public-note').value.trim() || 'Equipo recibido en taller. En cola de revisión técnica.',
+                internalNote: '',
+                partCost: parseFloat(document.getElementById('ord-part-cost').value) || 0,
+                totalPrice: totalPriceVal,
+                deposit: depositVal,
+                paymentStatus: (totalPriceVal > 0 && depositVal >= totalPriceVal) ? 'Pagado' : selectedPayStatus,
+                warrantyDays: parseInt(document.getElementById('ord-warranty-days').value, 10) || 0,
+                status: 'Recibido',
+                auditLog: []
+            };
+
+            appendAuditLog(newOrder, `Orden creada (${newOrder.paymentStatus})`);
+            orders.unshift(newOrder);
+            saveOrdersToStorage();
+
+            e.target.reset();
+            clearPattern();
+            calculateOrderFinancials();
+            switchWorkshopTab('orders');
+            openTicketModal(newOrder.id);
+            showToast(`Orden ${newOrder.id} registrada correctamente`, 'success');
+        }
+
+        // --- RECEPCIÓN POR LOTE / CLIENTE MAYORISTA ---
+        function populateWholesaleClientSelect() {
+            const sel = document.getElementById('ws-existing-client-select');
+            if (!sel) return;
+            const uniqueClients = new Map();
+            orders.forEach(o => {
+                if (!uniqueClients.has(o.clientPhone)) {
+                    uniqueClients.set(o.clientPhone, o.clientName);
+                }
+            });
+            sel.innerHTML = `<option value="">-- Autocompletar cliente previo --</option>` +
+                Array.from(uniqueClients.entries()).map(([phone, name]) =>
+                    `<option value="${escapeHTML(phone)}|${escapeHTML(name)}">${escapeHTML(name)} (${escapeHTML(phone)})</option>`
+                ).join('');
+        }
+
+        function autofillWholesaleClient() {
+            const val = document.getElementById('ws-existing-client-select').value;
+            if (!val) return;
+            const [phone, name] = val.split('|');
+            document.getElementById('ws-client-name').value = name || '';
+            document.getElementById('ws-client-phone').value = phone || '';
+        }
+
+        function addWholesaleDeviceRow(prefill = {}) {
+            const container = document.getElementById('wholesale-rows-container');
+            const row = document.createElement('div');
+            row.className = 'ws-device-row bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2.5';
+            row.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+                    <div class="sm:col-span-4">
+                        <input type="text" required placeholder="Modelo (ej. iPhone 12)" value="${escapeHTML(prefill.model || '')}" class="ws-row-model w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <select class="ws-row-service w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 text-xs text-white">
+                            <option value="Cambio de Pantalla / OLED">Cambio de Pantalla</option>
+                            <option value="Microsoldadura en Placa">Microsoldadura</option>
+                            <option value="Centro de Carga / Pin">Centro de Carga</option>
+                            <option value="Cambio de Batería">Cambio de Batería</option>
+                            <option value="Software / Desbloqueo / FRP">Software / Desbloqueo</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-3">
+                        <input type="text" required placeholder="Falla / Nota" value="${escapeHTML(prefill.fault || '')}" class="ws-row-fault w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white">
+                    </div>
+                    <div class="sm:col-span-2 flex items-center gap-1.5">
+                        <input type="number" required min="0" step="0.01" placeholder="Precio $" value="${prefill.price || ''}" oninput="updateWholesaleSummary()" class="ws-row-price w-full bg-slate-900 border border-purple-500/40 rounded-lg px-2.5 py-2 text-xs font-mono text-white">
+                        <button type="button" onclick="removeWholesaleRow(this)" class="p-2 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/30 text-xs">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(row);
+            updateWholesaleSummary();
+        }
+
+        function removeWholesaleRow(btn) {
+            const container = document.getElementById('wholesale-rows-container');
+            if (container.children.length <= 1) {
+                showToast('El lote debe tener al menos 1 equipo', 'warning');
+                return;
+            }
+            btn.closest('.ws-device-row').remove();
+            updateWholesaleSummary();
+        }
+
+        function duplicateLastWholesaleRow() {
+            const rows = document.querySelectorAll('.ws-device-row');
+            if (rows.length === 0) return addWholesaleDeviceRow();
+            const last = rows[rows.length - 1];
+            addWholesaleDeviceRow({
+                model: last.querySelector('.ws-row-model').value,
+                fault: last.querySelector('.ws-row-fault').value,
+                price: last.querySelector('.ws-row-price').value
+            });
+        }
+
+        function applyFirstPriceToAllWholesale() {
+            const rows = document.querySelectorAll('.ws-device-row');
+            if (rows.length < 2) return;
+            const firstPrice = rows[0].querySelector('.ws-row-price').value;
+            rows.forEach(r => { r.querySelector('.ws-row-price').value = firstPrice; });
+            updateWholesaleSummary();
+            showToast('Precio igualado en todos los equipos del lote', 'info');
+        }
+
+        function updateWholesaleSummary() {
+            const rows = document.querySelectorAll('.ws-device-row');
+            document.getElementById('ws-items-count').textContent = rows.length;
+            let total = 0;
+            rows.forEach(r => { total += parseFloat(r.querySelector('.ws-row-price').value) || 0; });
+
+            const paySelect = document.getElementById('ws-batch-payment-status');
+            const depInput = document.getElementById('ws-batch-deposit');
+            if (paySelect.value === 'Pagado') depInput.value = total;
+
+            const deposit = parseFloat(depInput.value) || 0;
+            const balance = Math.max(0, total - deposit);
+
+            document.getElementById('ws-total-display').textContent = formatCurrency(total);
+            document.getElementById('ws-balance-display').textContent = formatCurrency(balance);
+        }
+
+        function handleWholesalePaymentStatusChange() {
+            const paySelect = document.getElementById('ws-batch-payment-status');
+            const depInput = document.getElementById('ws-batch-deposit');
+            if (paySelect.value === 'Pago Pendiente') depInput.value = 0;
+            updateWholesaleSummary();
+        }
+
+        function handleCreateWholesaleBatch(e) {
+            e.preventDefault();
+            const clientName = document.getElementById('ws-client-name').value.trim();
+            const clientPhone = document.getElementById('ws-client-phone').value.trim();
+            const payStatus = document.getElementById('ws-batch-payment-status').value;
+            const rows = Array.from(document.querySelectorAll('.ws-device-row'));
+
+            const batchId = generateNextBatchId();
+            let totalBatch = 0;
+            rows.forEach(r => { totalBatch += parseFloat(r.querySelector('.ws-row-price').value) || 0; });
+            const globalDeposit = payStatus === 'Pagado' ? totalBatch : (parseFloat(document.getElementById('ws-batch-deposit').value) || 0);
+
+            rows.forEach((row, index) => {
+                const price = parseFloat(row.querySelector('.ws-row-price').value) || 0;
+                const ratio = totalBatch > 0 ? (price / totalBatch) : (1 / rows.length);
+                const itemDeposit = payStatus === 'Pagado' ? price : Math.round(globalDeposit * ratio * 100) / 100;
+
+                const ord = {
+                    id: generateNextFolio(),
+                    createdAt: new Date().toISOString(),
+                    batchId: batchId,
+                    isWholesale: true,
+                    clientName: clientName,
+                    clientPhone: clientPhone,
+                    deviceModel: `${row.querySelector('.ws-row-model').value.trim()} (Lote ${index + 1}/${rows.length})`,
+                    deviceImei: 'N/A',
+                    serviceType: row.querySelector('.ws-row-service').value,
+                    assignedTo: '',
+                    checklist: { turnsOn: true, waterDamage: false, simTray: true, noPasscode: true },
+                    passcode: 'Sin contraseña',
+                    initialDiagnosis: row.querySelector('.ws-row-fault').value.trim(),
+                    publicNote: `Recibido dentro del lote mayorista ${batchId}.`,
+                    internalNote: '',
+                    partCost: 0,
+                    totalPrice: price,
+                    deposit: itemDeposit,
+                    paymentStatus: (price > 0 && itemDeposit >= price) ? 'Pagado' : payStatus,
+                    warrantyDays: 30,
+                    status: 'Recibido',
+                    auditLog: []
+                };
+                appendAuditLog(ord, `Registrado en lote ${batchId}`);
+                orders.unshift(ord);
+            });
+
+            saveOrdersToStorage();
+            document.getElementById('wholesale-rows-container').innerHTML = '';
+            addWholesaleDeviceRow();
+            addWholesaleDeviceRow();
+            e.target.reset();
+            updateWholesaleSummary();
+            switchWorkshopTab('orders');
+            showToast(`Lote ${batchId} (${rows.length} equipos) creado con éxito`, 'success');
+        }
+
+        // --- MODAL DE GESTIÓN DE ORDEN ---
+        function openOrderModal(orderId) {
+            const ord = orders.find(o => o.id === orderId);
+            if (!ord) return;
+
+            populateTechSelectors();
+            document.getElementById('modal-ord-id').value = ord.id;
+            document.getElementById('modal-ord-folio').textContent = ord.batchId ? `${ord.id} • ${ord.batchId}` : ord.id;
+            document.getElementById('modal-ord-title').textContent = `${ord.deviceModel} — ${ord.clientName}`;
+            document.getElementById('modal-ord-status').value = ord.status;
+            document.getElementById('modal-ord-assigned').value = ord.assignedTo || '';
+            document.getElementById('modal-ord-public-note').value = ord.publicNote || '';
+            document.getElementById('modal-ord-internal-note').value = ord.internalNote || '';
+            document.getElementById('modal-ord-passcode').textContent = ord.passcode || 'Sin contraseña';
+
+            document.getElementById('modal-ord-price').value = ord.totalPrice || 0;
+            document.getElementById('modal-ord-deposit').value = ord.deposit || 0;
+            document.getElementById('modal-ord-cost').value = ord.partCost || 0;
+            document.getElementById('modal-ord-payment-status').value = getOrderPaymentStatus(ord);
+
+            const isAdmin = currentUser && currentUser.role === 'Administrador';
+            document.getElementById('modal-cost-wrapper').classList.toggle('hidden', !isAdmin);
+            document.getElementById('btn-delete-order').classList.toggle('hidden', !isAdmin);
+
+            const logContainer = document.getElementById('modal-audit-log');
+            const logs = Array.isArray(ord.auditLog) && ord.auditLog.length > 0 ? ord.auditLog : ['Sin movimientos registrados'];
+            logContainer.innerHTML = logs.map(l => `<div>• ${escapeHTML(l)}</div>`).join('');
+
+            document.getElementById('order-manage-modal').classList.remove('hidden');
+        }
+
+        function closeOrderModal() {
+            document.getElementById('order-manage-modal').classList.add('hidden');
+        }
+
+        function handleSaveOrderChanges(e) {
+            e.preventDefault();
+            const id = document.getElementById('modal-ord-id').value;
+            const oldOrd = orders.find(o => o.id === id);
+            if (!oldOrd) return;
+
+            const newStatus = document.getElementById('modal-ord-status').value;
+            const newAssigned = document.getElementById('modal-ord-assigned').value;
+            const newPublicNote = document.getElementById('modal-ord-public-note').value.trim();
+            const newInternalNote = document.getElementById('modal-ord-internal-note').value.trim();
+            const newPrice = parseFloat(document.getElementById('modal-ord-price').value) || 0;
+            let newDeposit = parseFloat(document.getElementById('modal-ord-deposit').value) || 0;
+            const newCost = parseFloat(document.getElementById('modal-ord-cost').value) || 0;
+            const newPayStatus = document.getElementById('modal-ord-payment-status').value;
+
+            if (newPayStatus === 'Pagado' && newDeposit < newPrice) {
+                newDeposit = newPrice;
+            }
+
+            const oldPayStatus = getOrderPaymentStatus(oldOrd);
+            const changes = [];
+            if (oldOrd.status !== newStatus) changes.push(`Estado: ${oldOrd.status} → ${newStatus}`);
+            if (oldPayStatus !== newPayStatus) changes.push(`Pago: ${oldPayStatus} → ${newPayStatus}`);
+            if ((oldOrd.assignedTo || '') !== newAssigned) changes.push(`Asignado a: ${getWorkerNameById(newAssigned)}`);
+            if (oldOrd.totalPrice !== newPrice) changes.push(`Precio: ${formatCurrency(newPrice)}`);
+            if (oldOrd.deposit !== newDeposit) changes.push(`Anticipo: ${formatCurrency(newDeposit)}`);
+            if (oldOrd.publicNote !== newPublicNote || oldOrd.internalNote !== newInternalNote) changes.push('Actualizó reporte/bitácora técnica');
+
+            oldOrd.status = newStatus;
+            oldOrd.assignedTo = newAssigned;
+            oldOrd.publicNote = newPublicNote;
+            oldOrd.internalNote = newInternalNote;
+            oldOrd.totalPrice = newPrice;
+            oldOrd.deposit = newDeposit;
+            oldOrd.paymentStatus = newPayStatus;
+            if (currentUser && currentUser.role === 'Administrador') {
+                oldOrd.partCost = newCost;
+            }
+
+            if (changes.length > 0) {
+                appendAuditLog(oldOrd, changes.join(' | '));
+            }
+
+            saveOrdersToStorage();
+            closeOrderModal();
+            refreshAllViews();
+            showToast('Orden actualizada y registrada en bitácora', 'success');
+        }
+
+        function deleteCurrentModalOrder() {
+            const id = document.getElementById('modal-ord-id').value;
+            orders = orders.filter(o => o.id !== id);
+            saveOrdersToStorage();
+            closeOrderModal();
+            refreshAllViews();
+            showToast(`Orden ${id} eliminada`, 'warning');
+        }
+
+        function handleModalPaymentStatusChange() {
+            const payStatus = document.getElementById('modal-ord-payment-status').value;
+            const price = parseFloat(document.getElementById('modal-ord-price').value) || 0;
+            const depEl = document.getElementById('modal-ord-deposit');
+            if (payStatus === 'Pagado') {
+                depEl.value = price;
+            } else if (parseFloat(depEl.value) >= price) {
+                depEl.value = 0;
+            }
+        }
+
+        function markModalOrderAsPaid() {
+            const price = parseFloat(document.getElementById('modal-ord-price').value) || 0;
+            document.getElementById('modal-ord-deposit').value = price;
+            document.getElementById('modal-ord-payment-status').value = 'Pagado';
+        }
+
+        function syncModalPaymentSelect() {
+            const price = parseFloat(document.getElementById('modal-ord-price').value) || 0;
+            const dep = parseFloat(document.getElementById('modal-ord-deposit').value) || 0;
+            document.getElementById('modal-ord-payment-status').value = (price > 0 && dep >= price) ? 'Pagado' : 'Pago Pendiente';
+        }
+
+        function quickTogglePaymentStatus(orderId) {
+            const idx = orders.findIndex(o => o.id === orderId);
+            if (idx === -1) return;
+            const ord = orders[idx];
+            const currentPay = getOrderPaymentStatus(ord);
+
+            if (currentPay === 'Pago Pendiente') {
+                ord.paymentStatus = 'Pagado';
+                ord.deposit = Number(ord.totalPrice || 0);
+                appendAuditLog(ord, `Pago liquidado al 100% (${formatCurrency(ord.totalPrice)})`);
+                showToast(`Orden ${ord.id} marcada como PAGADA`, 'success');
+            } else {
+                ord.paymentStatus = 'Pago Pendiente';
+                ord.deposit = 0;
+                appendAuditLog(ord, 'Estado de pago cambiado a Pago Pendiente');
+                showToast(`Orden ${ord.id} marcada como PAGO PENDIENTE`, 'warning');
+            }
+
+            saveOrdersToStorage();
+            refreshAllViews();
+        }
+
+        // --- NOTIFICACIÓN WHATSAPP ---
+        function sendWhatsAppNotification(orderId) {
+            const ord = orders.find(o => o.id === orderId);
+            if (!ord) return;
+
+            const payStatus = getOrderPaymentStatus(ord);
+            const balance = payStatus === 'Pagado' ? 0 : Math.max(0, ord.totalPrice - ord.deposit);
+            const baseUrl = window.location.href.split('?')[0];
+            const trackingUrl = `${baseUrl}?folio=${encodeURIComponent(ord.id)}`;
+
+            let cleanPhone = ord.clientPhone.replace(/\D/g, '');
+            if (cleanPhone.length === 10) cleanPhone = '52' + cleanPhone;
+
+            const msg = `Hola *${ord.clientName}*, te saludamos de *${settings.shopName}*.\n\n` +
+                `Actualización de tu equipo *${ord.deviceModel}*:\n` +
+                `• *Folio:* ${ord.id}\n` +
+                `• *Estado actual:* ${ord.status.toUpperCase()}\n` +
+                `• *Diagnóstico/Nota:* ${ord.publicNote}\n` +
+                `• *Estado de pago:* ${payStatus.toUpperCase()}${balance > 0 ? ` (Saldo: ${formatCurrency(balance)})` : ''}\n\n` +
+                `Consulta el progreso en tiempo real aquí:\n${trackingUrl}`;
+
+            const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
+            window.open(waUrl, '_blank');
+        }
+
+        // --- GENERADOR DE TICKET DIGITAL Y CÓDIGO QR ---
+        function openTicketModal(orderId) {
+            const ord = orders.find(o => o.id === orderId);
+            if (!ord) return;
+
+            const payStatus = getOrderPaymentStatus(ord);
+            const balance = payStatus === 'Pagado' ? 0 : Math.max(0, ord.totalPrice - ord.deposit);
+            const dateStr = new Date(ord.createdAt).toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+            document.getElementById('tkt-shop-name').textContent = settings.shopName;
+            document.getElementById('tkt-shop-sub').textContent = settings.shopSubtitle;
+            document.getElementById('tkt-shop-info').textContent = `${settings.shopAddress} | Tel: ${settings.shopPhone}`;
+
+            document.getElementById('tkt-folio').textContent = ord.id;
+            document.getElementById('tkt-date').textContent = dateStr;
+            document.getElementById('tkt-client').textContent = ord.clientName;
+            document.getElementById('tkt-device').textContent = ord.deviceModel;
+            document.getElementById('tkt-service').textContent = ord.serviceType;
+            document.getElementById('tkt-diagnosis').textContent = ord.initialDiagnosis;
+
+            document.getElementById('tkt-total').textContent = formatCurrency(ord.totalPrice);
+            document.getElementById('tkt-deposit').textContent = formatCurrency(ord.deposit);
+            document.getElementById('tkt-balance').textContent = formatCurrency(balance);
+            document.getElementById('tkt-payment-status').textContent = payStatus;
+            document.getElementById('tkt-warranty-clause').textContent = settings.warrantyText;
+
+            const qrBox = document.getElementById('ticket-qr-container');
+            qrBox.innerHTML = '';
+            const baseUrl = window.location.href.split('?')[0];
+            const qrUrl = `${baseUrl}?folio=${encodeURIComponent(ord.id)}`;
+
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(qrBox, {
+                    text: qrUrl,
+                    width: 128,
+                    height: 128,
+                    colorDark: '#020617',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } else {
+                qrBox.innerHTML = `<div class="p-3 border border-slate-400 font-mono text-xs">${ord.id}</div>`;
+            }
+
+            document.getElementById('ticket-modal').classList.remove('hidden');
+        }
+
+        function closeTicketModal() {
+            document.getElementById('ticket-modal').classList.add('hidden');
+        }
+
+        // --- PORTAL PÚBLICO PARA EL CLIENTE Y ESCÁNER QR ---
+        function handleClientSearchSubmit(e) {
+            e.preventDefault();
+            const query = document.getElementById('client-search-input').value.trim();
+            if (!query) return;
+            lookupClientOrder(query);
+        }
+
+        function toggleQrScanner() {
+            const wrapper = document.getElementById('qr-scanner-wrapper');
+            if (!wrapper.classList.contains('hidden')) {
+                stopQrScanner();
+                return;
+            }
+            wrapper.classList.remove('hidden');
+
+            if (typeof Html5Qrcode === 'undefined') {
+                showToast('Escáner QR no disponible en este navegador', 'warning');
+                return;
+            }
+
+            html5QrScanner = new Html5Qrcode('qr-reader');
+            html5QrScanner.start(
+                { facingMode: 'environment' },
+                { fps: 10, qrbox: { width: 220, height: 220 } },
+                (decodedText) => {
+                    stopQrScanner();
+                    let folio = decodedText;
+                    try {
+                        const u = new URL(decodedText);
+                        if (u.searchParams.get('folio')) folio = u.searchParams.get('folio');
+                    } catch (err) {}
+                    document.getElementById('client-search-input').value = folio;
+                    lookupClientOrder(folio);
+                    showToast('Código QR leído correctamente', 'success');
+                },
+                () => {}
+            ).catch(() => {
+                showToast('No se pudo acceder a la cámara. Ingresa tu folio manualmente.', 'warning');
+                stopQrScanner();
+            });
+        }
+
+        function stopQrScanner() {
+            const wrapper = document.getElementById('qr-scanner-wrapper');
+            if (wrapper) wrapper.classList.add('hidden');
+            if (html5QrScanner) {
+                html5QrScanner.stop().catch(() => {});
+                html5QrScanner = null;
+            }
+        }
+
+        function lookupClientOrder(rawQuery) {
+            const q = rawQuery.trim().toLowerCase();
+            document.getElementById('client-search-input').value = rawQuery.trim();
+            const container = document.getElementById('client-result-container');
+
+            // Búsqueda por Lote de Mayoreo
+            const batchOrders = orders.filter(o => o.batchId && o.batchId.toLowerCase() === q);
+            if (batchOrders.length > 0) {
+                const totalBatch = batchOrders.reduce((s, o) => s + Number(o.totalPrice || 0), 0);
+                const pendingBatch = batchOrders.reduce((s, o) => getOrderPaymentStatus(o) === 'Pagado' ? s : s + Math.max(0, Number(o.totalPrice || 0) - Number(o.deposit || 0)), 0);
+
+                container.innerHTML = `
+                    <div class="bg-slate-900/95 border border-purple-500/40 rounded-2xl p-5 space-y-4 shadow-xl">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                            <div>
+                                <span class="font-mono text-xs font-bold text-amber-400 bg-amber-500/15 px-2.5 py-1 rounded-lg"><i class="fa-solid fa-boxes-stacked mr-1"></i>${escapeHTML(batchOrders[0].batchId)}</span>
+                                <h3 class="text-lg font-extrabold text-white mt-1.5">${escapeHTML(batchOrders[0].clientName)}</h3>
+                            </div>
+                            <div class="text-right text-xs">
+                                <span class="text-slate-400 block">Total Lote: <strong class="text-white font-mono">${formatCurrency(totalBatch)}</strong></span>
+                                <span class="text-slate-400 block">Saldo Pendiente: <strong class="text-amber-400 font-mono">${formatCurrency(pendingBatch)}</strong></span>
+                            </div>
+                        </div>
+                        <div class="space-y-2.5">
+                            ${batchOrders.map(item => {
+                                const pSt = getOrderPaymentStatus(item);
+                                return `
+                                    <div onclick="lookupClientOrder('${item.id}')" class="cursor-pointer bg-slate-950 hover:bg-slate-800/80 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <span class="font-mono text-[11px] font-bold text-cyan-400">${item.id}</span>
+                                            <h4 class="text-sm font-bold text-white">${escapeHTML(item.deviceModel)}</h4>
+                                            <p class="text-[11px] text-slate-400">${escapeHTML(item.publicNote)}</p>
+                                        </div>
+                                        <div class="flex flex-col items-end gap-1">
+                                            ${getStatusBadgeHTML(item.status)}
+                                            ${getPaymentBadgeHTML(pSt)}
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            // Búsqueda individual por folio o teléfono
+            const ord = orders.find(o =>
+                o.id.toLowerCase() === q ||
+                o.clientPhone.replace(/\D/g, '').endsWith(q.replace(/\D/g, '')) && q.replace(/\D/g, '').length >= 4
+            );
+
+            if (!ord) {
+                container.innerHTML = `
+                    <div class="bg-slate-900/90 border border-rose-500/30 rounded-2xl p-6 text-center space-y-2">
+                        <i class="fa-solid fa-circle-exclamation text-2xl text-rose-400"></i>
+                        <h4 class="text-sm font-bold text-white">No encontramos ninguna orden con "${escapeHTML(rawQuery)}"</h4>
+                        <p class="text-xs text-slate-400">Verifica el folio en tu comprobante (ej. ORD-2026-001) o contáctanos por WhatsApp.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const steps = ['Recibido', 'En Diagnóstico', 'Esperando Refacción', 'En Reparación', 'Listo para Entrega', 'Entregado'];
+            const currentStepIdx = Math.max(0, steps.indexOf(ord.status));
+            const payStatus = getOrderPaymentStatus(ord);
+            const isPaid = payStatus === 'Pagado';
+            const balance = isPaid ? 0 : Math.max(0, Number(ord.totalPrice || 0) - Number(ord.deposit || 0));
+            const techName = getWorkerNameById(ord.assignedTo);
+            const shopWaUrl = `https://wa.me/${settings.shopPhone.replace(/\D/g, '')}?text=${encodeURIComponent(`Hola ${settings.shopName}, consulto el estado de mi orden ${ord.id} (${ord.deviceModel}).`)}`;
+
+            container.innerHTML = `
+                <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+                    <div class="flex flex-wrap items-start justify-between gap-2 pb-4 border-b border-slate-800">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono text-xs font-bold text-cyan-400 bg-cyan-500/10 px-2.5 py-1 rounded-lg">${ord.id}</span>
+                                ${getPaymentBadgeHTML(payStatus, balance)}
+                                ${ord.batchId ? `<button type="button" onclick="lookupClientOrder('${escapeHTML(ord.batchId)}')" class="font-mono text-xs font-bold text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-lg hover:bg-amber-500/25"><i class="fa-solid fa-boxes-stacked mr-1"></i>Ver Lote ${escapeHTML(ord.batchId)}</button>` : ''}
+                            </div>
+                            <h3 class="text-xl font-extrabold text-white mt-2">${escapeHTML(ord.deviceModel)}</h3>
+                            <p class="text-xs text-slate-400">${escapeHTML(ord.serviceType)} • Técnico: <span class="text-slate-200 font-semibold">${escapeHTML(techName)}</span></p>
+                        </div>
+                        ${getStatusBadgeHTML(ord.status)}
+                    </div>
+
+                    <!-- Línea de tiempo visual -->
+                    <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                        ${steps.map((st, idx) => {
+                            const done = idx <= currentStepIdx;
+                            return `
+                                <div class="p-2 rounded-xl border text-center ${done ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-300' : 'bg-slate-950 border-slate-800 text-slate-500'}">
+                                    <i class="fa-solid ${done ? 'fa-circle-check text-cyan-400' : 'fa-circle'} text-xs mb-1 block"></i>
+                                    <span class="text-[10px] font-bold leading-tight block">${st}</span>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <!-- Reporte Técnico -->
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-1.5">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-400"><i class="fa-solid fa-wrench mr-1"></i> Actualización del Laboratorio</span>
+                        <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${escapeHTML(ord.publicNote)}</p>
+                    </div>
+
+                    <!-- Resumen Financiero -->
+                    <div class="grid grid-cols-3 gap-3 bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-center">
+                        <div>
+                            <span class="text-[11px] text-slate-400 block">Total Servicio</span>
+                            <span class="font-mono font-bold text-sm text-white">${formatCurrency(ord.totalPrice)}</span>
+                        </div>
+                        <div>
+                            <span class="text-[11px] text-slate-400 block">${isPaid ? 'Pagado' : 'Anticipo'}</span>
+                            <span class="font-mono font-bold text-sm text-cyan-400">${formatCurrency(ord.deposit)}</span>
+                        </div>
+                        <div>
+                            <span class="text-[11px] text-slate-400 block">Estado / Saldo</span>
+                            <span class="font-mono font-extrabold text-sm ${!isPaid && balance > 0 ? 'text-amber-400' : 'text-emerald-400'}">${isPaid ? 'PAGADO' : formatCurrency(balance)}</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-1 flex flex-col sm:flex-row gap-2">
+                        <a href="${shopWaUrl}" target="_blank" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors">
+                            <i class="fa-brands fa-whatsapp text-base"></i> Contactar al Taller por WhatsApp
+                        </a>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- CALCULADORA, EQUIPO DE TRABAJO Y AJUSTES ---
+        function runQuoteCalculator() {
+            const part = parseFloat(document.getElementById('calc-tool-part')?.value) || 0;
+            const labor = parseFloat(document.getElementById('calc-tool-labor')?.value) || 0;
+            const disc = parseFloat(document.getElementById('calc-tool-discount')?.value) || 0;
+            const subtotal = part + labor;
+            const finalPrice = Math.max(0, subtotal * (1 - disc / 100));
+            const profit = finalPrice - part;
+            document.getElementById('calc-tool-final').textContent = formatCurrency(finalPrice);
+            document.getElementById('calc-tool-profit').textContent = formatCurrency(profit);
+        }
+
+        async function handleAddWorker(e) {
+            e.preventDefault();
+            const name = document.getElementById('wrk-name').value.trim();
+            const username = document.getElementById('wrk-username').value.trim().toLowerCase();
+            const password = document.getElementById('wrk-password').value;
+            const role = document.getElementById('wrk-role').value;
+            const commissionRate = parseFloat(document.getElementById('wrk-commission').value) || 0;
+
+            if (workers.some(w => w.username.toLowerCase() === username)) {
+                showToast('Ese nombre de usuario ya existe', 'error');
+                return;
+            }
+
+            workers.push({
+                id: 'usr-' + Date.now(),
+                name,
+                username,
+                passwordHash: await hashPasswordSHA256(password),
+                role,
+                commissionRate,
+                active: true
+            });
+            saveWorkersToStorage();
+            e.target.reset();
+            renderWorkersList();
+            showToast(`Trabajador ${name} registrado`, 'success');
+        }
+
+        function toggleWorkerStatus(workerId) {
+            if (currentUser && currentUser.id === workerId) {
+                showToast('No puedes desactivar tu propia sesión activa', 'warning');
+                return;
+            }
+            const w = workers.find(x => x.id === workerId);
+            if (!w) return;
+            w.active = !w.active;
+            saveWorkersToStorage();
+            renderWorkersList();
+        }
+
+        function renderWorkersList() {
+            const container = document.getElementById('workers-list-container');
+            if (!container) return;
+
+            container.innerHTML = workers.map(w => {
+                const assignedOrders = orders.filter(o => o.assignedTo === w.id);
+                const completedOrders = assignedOrders.filter(o => o.status === 'Listo para Entrega' || o.status === 'Entregado');
+                const netGenerated = completedOrders.reduce((s, o) => s + Math.max(0, (Number(o.totalPrice) || 0) - (Number(o.partCost) || 0)), 0);
+                const commissionEarned = netGenerated * ((Number(w.commissionRate) || 0) / 100);
+
+                return `
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm font-bold text-white">${escapeHTML(w.name)}</span>
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${w.active ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${w.active ? 'Activo' : 'Inactivo'}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 font-mono">@${escapeHTML(w.username)} • <span class="font-sans text-cyan-400">${escapeHTML(w.role)}</span> • Comisión: ${w.commissionRate}%</p>
+                        </div>
+                        <div class="flex items-center gap-4 text-xs">
+                            <div class="text-right">
+                                <span class="block text-[10px] text-slate-500">Equipos / Comisión</span>
+                                <span class="font-mono font-bold text-emerald-400">${completedOrders.length} eq • ${formatCurrency(commissionEarned)}</span>
+                            </div>
+                            <button type="button" onclick="toggleWorkerStatus('${w.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300">
+                                ${w.active ? 'Desactivar' : 'Activar'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function saveInventoryToStorage() {
+            localStorage.setItem(STORAGE_KEYS.INVENTORY, JSON.stringify({ items: inventory, movements: inventoryMovements }));
+        }
+
+        function formatInventoryMoney(value) {
+            return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(value) || 0);
+        }
+
+        function handleAddInventoryItem(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+            const name = document.getElementById('inv-name').value.trim();
+            const sku = document.getElementById('inv-sku').value.trim();
+            const stock = Math.max(0, Math.floor(Number(document.getElementById('inv-stock').value) || 0));
+            const minStock = Math.max(0, Math.floor(Number(document.getElementById('inv-min').value) || 0));
+            if (!name) return showToast('Escribe el nombre del producto.', 'warning');
+            if (sku && inventory.some(item => (item.sku || '').toLowerCase() === sku.toLowerCase())) {
+                return showToast('Ese código SKU ya está registrado.', 'warning');
+            }
+            const item = {
+                id: 'INV-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                name, sku, category: document.getElementById('inv-category').value,
+                cost: Math.max(0, Number(document.getElementById('inv-cost').value) || 0),
+                price: Math.max(0, Number(document.getElementById('inv-price').value) || 0),
+                stock, minStock, supplier: document.getElementById('inv-supplier').value.trim(),
+                createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+            };
+            inventory.unshift(item);
+            if (stock > 0) addInventoryMovement(item, 'Entrada inicial', stock, 'Registro de producto');
+            saveInventoryToStorage();
+            e.target.reset();
+            document.getElementById('inv-cost').value = '0';
+            document.getElementById('inv-price').value = '0';
+            document.getElementById('inv-stock').value = '0';
+            document.getElementById('inv-min').value = '2';
+            renderInventory();
+            showToast('Producto agregado al inventario.', 'success');
+        }
+
+        function addInventoryMovement(item, type, quantity, note = '') {
+            inventoryMovements.unshift({
+                id: 'MOV-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                itemId: item.id, itemName: item.name, type, quantity,
+                note, user: currentUser ? currentUser.name : 'Sistema', date: new Date().toISOString()
+            });
+            inventoryMovements = inventoryMovements.slice(0, 100);
+        }
+
+        function changeInventoryStock(itemId, direction) {
+            const item = inventory.find(p => p.id === itemId);
+            if (!item) return;
+            const action = direction > 0 ? 'Entrada' : 'Salida';
+            const raw = prompt(`${action} de inventario para ${item.name}.\nCantidad:`);
+            if (raw === null) return;
+            const qty = Number(raw);
+            if (!Number.isInteger(qty) || qty <= 0) return showToast('Ingresa una cantidad entera mayor a cero.', 'warning');
+            if (direction < 0 && qty > item.stock) return showToast('No hay existencias suficientes para esa salida.', 'error');
+            const note = prompt('Nota o motivo (opcional):') || '';
+            item.stock += direction * qty;
+            item.updatedAt = new Date().toISOString();
+            addInventoryMovement(item, action, qty, note);
+            saveInventoryToStorage();
+            renderInventory();
+            showToast(`${action} registrada: ${qty} unidad(es).`, 'success');
+        }
+
+        function deleteInventoryItem(itemId) {
+            if (!currentUser || currentUser.role !== 'Administrador') return showToast('Solo el administrador puede eliminar productos.', 'error');
+            const item = inventory.find(p => p.id === itemId);
+            if (!item || !confirm(`¿Eliminar "${item.name}" del inventario? Esta acción no se puede deshacer.`)) return;
+            inventory = inventory.filter(p => p.id !== itemId);
+            addInventoryMovement(item, 'Producto eliminado', item.stock, 'El producto fue retirado del catálogo');
+            saveInventoryToStorage();
+            renderInventory();
+            showToast('Producto eliminado.', 'success');
+        }
+
+        function renderInventory() {
+            const list = document.getElementById('inventory-list');
+            if (!list) return;
+            const query = (document.getElementById('inv-search')?.value || '').toLowerCase().trim();
+            const filtered = inventory.filter(item => [item.name, item.sku, item.category, item.supplier].join(' ').toLowerCase().includes(query));
+            const lowCount = inventory.filter(item => Number(item.stock) <= Number(item.minStock)).length;
+            document.getElementById('inv-total-products').textContent = inventory.length;
+            document.getElementById('inv-total-units').textContent = inventory.reduce((sum, item) => sum + (Number(item.stock) || 0), 0);
+            document.getElementById('inv-low-stock').textContent = lowCount;
+            if (!filtered.length) {
+                list.innerHTML = `<div class="text-center text-xs text-slate-500 border border-dashed border-slate-700 rounded-xl p-8">${inventory.length ? 'No hay productos que coincidan con la búsqueda.' : 'Aún no hay productos. Agrega tu primer artículo usando el formulario.'}</div>`;
+            } else {
+                list.innerHTML = filtered.map(item => {
+                    const low = Number(item.stock) <= Number(item.minStock);
+                    return `<div class="border ${low ? 'border-amber-500/30' : 'border-slate-800'} bg-slate-950/70 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-2"><strong class="text-sm text-white">${escapeHTML(item.name)}</strong><span class="text-[10px] text-slate-500">${escapeHTML(item.sku || 'Sin SKU')}</span>${low ? '<span class="text-[9px] font-bold text-amber-300 bg-amber-500/10 px-2 py-1 rounded-full">STOCK BAJO</span>' : ''}</div>
+                            <p class="text-[10px] text-slate-400 mt-1">${escapeHTML(item.category || 'Otros')} · Costo ${formatInventoryMoney(item.cost)} · Venta ${formatInventoryMoney(item.price)}${item.supplier ? ' · Proveedor: ' + escapeHTML(item.supplier) : ''}</p>
+                            <p class="text-xs mt-1 ${low ? 'text-amber-300' : 'text-cyan-300'}">Existencia: <b>${Number(item.stock) || 0}</b> · Mínimo: ${Number(item.minStock) || 0}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="changeInventoryStock('${item.id}',1)" class="px-3 py-2 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-bold" title="Registrar entrada">+ Entrada</button>
+                            <button onclick="changeInventoryStock('${item.id}',-1)" class="px-3 py-2 rounded-lg bg-amber-500/15 text-amber-300 text-xs font-bold" title="Registrar salida">− Salida</button>
+                            ${currentUser && currentUser.role === 'Administrador' ? `<button onclick="deleteInventoryItem('${item.id}')" class="px-2.5 py-2 rounded-lg bg-rose-500/15 text-rose-300 text-xs" title="Eliminar producto"><i class="fa-solid fa-trash"></i></button>` : ''}
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+            const movementBox = document.getElementById('inventory-movements');
+            if (movementBox) {
+                movementBox.innerHTML = inventoryMovements.length ? inventoryMovements.slice(0, 12).map(m => `<div class="flex flex-wrap justify-between gap-2 border-b border-slate-800/70 pb-1.5"><span><b class="text-slate-200">${escapeHTML(m.type)}</b> · ${escapeHTML(m.itemName)} · ${Number(m.quantity) || 0} ud. <span class="text-slate-500">(${escapeHTML(m.note || 'Sin nota')})</span></span><span class="text-slate-500">${new Date(m.date).toLocaleString('es-MX')} · ${escapeHTML(m.user || '')}</span></div>`).join('') : 'Sin movimientos registrados.';
+            }
+        }
+
+        function loadSettingsIntoForm() {
+            document.getElementById('set-shop-name').value = settings.shopName;
+            document.getElementById('set-shop-sub').value = settings.shopSubtitle;
+            document.getElementById('set-shop-phone').value = settings.shopPhone;
+            document.getElementById('set-shop-address').value = settings.shopAddress;
+            document.getElementById('set-warranty-text').value = settings.warrantyText;
+        }
+
+        function handleSaveSettings(e) {
+            e.preventDefault();
+            settings.shopName = document.getElementById('set-shop-name').value.trim() || 'BADYUNLOCK';
+            settings.shopSubtitle = document.getElementById('set-shop-sub').value.trim();
+            settings.shopPhone = document.getElementById('set-shop-phone').value.trim();
+            settings.shopAddress = document.getElementById('set-shop-address').value.trim();
+            settings.warrantyText = document.getElementById('set-warranty-text').value.trim();
+            saveSettingsToStorage();
+            applyBrandHeader();
+            showToast('Configuración del taller guardada', 'success');
+        }
+
+        function applyBrandHeader() {
+            document.getElementById('header-shop-name').textContent = settings.shopName;
+            document.getElementById('header-shop-sub').textContent = settings.shopSubtitle;
+        }
+
+        async function resetAllData() {
+            if (!currentUser || currentUser.role !== 'Administrador') {
+                showToast('Solo el administrador puede reiniciar los datos.', 'error');
+                return;
+            }
+
+            const confirmed = confirm('¿Estás seguro de borrar TODAS las órdenes, lotes e historial? Esta acción no se puede deshacer. Se recomienda exportar un respaldo antes de continuar.');
+            if (!confirmed) return;
+
+            const confirmationWord = prompt('Para confirmar el borrado total, escribe BORRAR en mayúsculas:');
+            if (confirmationWord !== 'BORRAR') {
+                showToast('Reinicio cancelado. No se modificó ningún dato.', 'warning');
+                return;
+            }
+
+            try {
+                orders = [];
+                inventory = [];
+                inventoryMovements = [];
+                saveInventoryToStorage();
+                workers = [
+                    { id: 'usr-admin', name: 'Administrador General', username: 'admin', passwordHash: await hashPasswordSHA256('admin123'), role: 'Administrador', commissionRate: 0, active: true },
+                    { id: 'usr-tec1', name: 'Carlos Microsoldadura', username: 'tecnico1', passwordHash: await hashPasswordSHA256('tec123'), role: 'Técnico Especialista', commissionRate: 25, active: true },
+                    { id: 'usr-rec1', name: 'Sofía Mostrador', username: 'mostrador', passwordHash: await hashPasswordSHA256('rec123'), role: 'Recepción / Mostrador', commissionRate: 5, active: true }
+                ];
+                settings = {
+                    shopName: 'BADYUNLOCK',
+                    shopSubtitle: 'Microsoldadura & Servicio Técnico Celular',
+                    shopPhone: '527221234567',
+                    shopAddress: 'Av. Juárez #214, Centro, Toluca',
+                    warrantyText: 'Garantía válida únicamente presentando este comprobante. No cubre golpes, humedad ni sellos rotos. Equipos abandonados por más de 60 días causan almacenaje.'
+                };
+
+                saveOrdersToStorage(); // Guarda [] para evitar que vuelvan a cargarse las órdenes de demostración.
+                saveWorkersToStorage();
+                saveSettingsToStorage();
+                sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+                currentUser = workers[0];
+                updateSessionHeaderUI();
+                applyBrandHeader();
+                loadSettingsIntoForm();
+                renderDashboardKPIs();
+                renderOrdersList();
+                renderWorkersList();
+                populateTechSelectors();
+                populateWholesaleClientSelect();
+                document.getElementById('client-result-container').innerHTML = '';
+                document.getElementById('client-search-input').value = '';
+                switchWorkshopTab('dashboard');
+                showToast('Sistema reiniciado. Todos los contadores están en cero.', 'success');
+            } catch (error) {
+                console.error('Error al reiniciar los datos:', error);
+                showToast('No se pudo completar el reinicio.', 'error');
+            }
+        }
+
+        function exportBackupJSON() {
+            const payload = { exportedAt: new Date().toISOString(), settings, workers, orders, inventory, inventoryMovements };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `respaldo_${settings.shopName.toLowerCase().replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Respaldo JSON descargado', 'success');
+        }
+
+        function importBackupJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const data = JSON.parse(ev.target.result);
+                    if (Array.isArray(data.orders)) orders = data.orders;
+                    if (Array.isArray(data.inventory)) inventory = data.inventory;
+                    if (Array.isArray(data.inventoryMovements)) inventoryMovements = data.inventoryMovements;
+                    if (Array.isArray(data.workers)) workers = data.workers;
+                    if (data.settings) settings = { ...settings, ...data.settings };
+                    saveOrdersToStorage();
+                    saveWorkersToStorage();
+                    saveSettingsToStorage();
+                    applyBrandHeader();
+                    refreshAllViews();
+                    showToast('Base de datos restaurada con éxito', 'success');
+                } catch (err) {
+                    showToast('Archivo JSON inválido', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // --- HELPERS DE ESTADO DE PAGO Y ETIQUETAS ---
+        function getOrderPaymentStatus(ord) {
+            if (!ord) return 'Pago Pendiente';
+            if (ord.paymentStatus === 'Pagado') return 'Pagado';
+            const total = Number(ord.totalPrice || 0);
+            const dep = Number(ord.deposit || 0);
+            if (total > 0 && dep >= total) return 'Pagado';
+            return 'Pago Pendiente';
+        }
+
+        function getPaymentBadgeHTML(payStatus, balance = 0) {
+            if (payStatus === 'Pagado') {
+                return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 inline-flex items-center gap-1">
+                    <i class="fa-solid fa-circle-check text-[10px]"></i> Pagado
+                </span>`;
+            }
+            return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/35 inline-flex items-center gap-1">
+                <i class="fa-solid fa-clock text-[10px]"></i> Pago Pendiente${balance > 0 ? ' (' + formatCurrency(balance) + ')' : ''}
+            </span>`;
+        }
+
+        function getStatusBadgeHTML(status) {
+            const map = {
+                'Recibido': 'bg-slate-800 text-slate-200 border-slate-700',
+                'En Diagnóstico': 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+                'Esperando Refacción': 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+                'En Reparación': 'bg-purple-500/15 text-purple-400 border-purple-500/30',
+                'Listo para Entrega': 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+                'Entregado': 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30'
+            };
+            const cls = map[status] || 'bg-slate-800 text-slate-300 border-slate-700';
+            return `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${cls} whitespace-nowrap">${escapeHTML(status)}</span>`;
+        }
+
+        function refreshAllViews() {
+            renderDashboardKPIs();
+            renderOrdersList();
+            renderWorkersList();
+            renderInventory();
+        }
+
+        // --- ARRANQUE DE LA APLICACIÓN ---
+        async function initApp() {
+            await loadDataFromStorage();
+            applyBrandHeader();
+            updateSessionHeaderUI();
+            initPatternLock();
+            calculateOrderFinancials();
+            runQuoteCalculator();
+
+            // Si viene parámetro ?folio=... en la URL (escaneo QR externo), abrir directamente el resultado
+            const params = new URLSearchParams(window.location.search);
+            const urlFolio = params.get('folio');
+            if (urlFolio) {
+                switchMainMode('client');
+                lookupClientOrder(urlFolio);
+            } else if (currentUser) {
+                switchMainMode('workshop');
+            } else {
+                switchMainMode('client');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initApp().catch(err => console.error('Error inicializando BADYUNLOCK:', err));
+        });
+    </script>
+</body>
+</html>
